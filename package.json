@@ -1,0 +1,32 @@
+{
+  "name": "fastwork",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fastwork is a freelance marketplace with protected payments.",
+  "engines": {
+    "node": ">=22",
+    "npm": ">=10"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "postinstall": "npm run db:generate --workspace @fastwork/api",
+    "dev": "concurrently --names api,web --prefix-colors blue,green \"npm run dev --workspace @fastwork/api\" \"npm run dev --workspace @fastwork/web\"",
+    "dev:api": "npm run dev --workspace @fastwork/api",
+    "dev:web": "npm run dev --workspace @fastwork/web",
+    "build": "npm run build --workspace @fastwork/api && npm run build --workspace @fastwork/web",
+    "typecheck": "npm run typecheck --workspace @fastwork/shared && npm run typecheck --workspace @fastwork/api && npm run typecheck --workspace @fastwork/web",
+    "test": "npm run test --workspace @fastwork/api",
+    "db:generate": "npm run db:generate --workspace @fastwork/api",
+    "db:migrate": "npm run db:migrate --workspace @fastwork/api",
+    "db:seed": "npm run db:seed --workspace @fastwork/api",
+    "db:studio": "npm run db:studio --workspace @fastwork/api",
+    "db:reset": "npm run db:reset --workspace @fastwork/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5",
+    "typescript": "^5.9.3"
+  }
+}

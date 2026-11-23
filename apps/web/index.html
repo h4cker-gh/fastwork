@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- Made by Hexo -->
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Fastwork conecta clientes e freelancers com pagamento protegido até a aprovação da entrega."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <script>
+      (function () {
+        var storedTheme = null;
+
+        try {
+          storedTheme = localStorage.getItem("fastwork-theme");
+        } catch (_) {
+          // Storage may be unavailable; the system preference is still applied.
+        }
+
+        var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var isDark = storedTheme ? storedTheme === "dark" : prefersDark;
+
+        document.documentElement.classList.toggle("dark", isDark);
+      })();
+    </script>
+    <style>
+      html {
+        background-color: #f8f7f2;
+        color: #111827;
+      }
+
+      html.dark {
+        background-color: #0b1220;
+        color: #f5f7fb;
+      }
+    </style>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <title>Fastwork — Projetos e freelancers com pagamento protegido</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

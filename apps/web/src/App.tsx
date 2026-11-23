@@ -1,0 +1,62 @@
+// Made by Hexo
+import { Route, Routes } from "react-router-dom";
+import { AppLayout } from "./components/layout/AppLayout";
+import { PublicLayout } from "./components/layout/PublicLayout";
+import { ProtectedRoute } from "./features/auth/ProtectedRoute";
+import { PublicOnlyRoute } from "./features/auth/PublicOnlyRoute";
+import { DashboardPage } from "./pages/DashboardPage";
+import { LandingPage } from "./pages/LandingPage";
+import { LoginPage } from "./pages/LoginPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { PublicProfilePage } from "./pages/PublicProfilePage";
+import { RegisterPage } from "./pages/RegisterPage";
+import { SobreNosPage } from "./pages/SobreNosPage";
+import { ProjectsBrowsePage } from "./pages/ProjectsBrowsePage";
+import { ProjectDetailPage } from "./pages/ProjectDetailPage";
+import { ProjectCreatePage } from "./pages/ProjectCreatePage";
+import { ProposalsPage } from "./pages/ProposalsPage";
+import { ContractsListPage } from "./pages/ContractsListPage";
+import { ContractDetailPage } from "./pages/ContractDetailPage";
+import { MessagesInboxPage } from "./pages/MessagesInboxPage";
+import { MessageThreadPage } from "./pages/MessageThreadPage";
+import { WalletPage } from "./pages/WalletPage";
+import { ReviewsPage } from "./pages/ReviewsPage";
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<LandingPage />} />
+
+      <Route element={<PublicOnlyRoute />}>
+        <Route path="/entrar" element={<LoginPage />} />
+        <Route path="/cadastrar" element={<RegisterPage />} />
+      </Route>
+
+      <Route element={<PublicLayout />}>
+        <Route path="/sobre-nos" element={<SobreNosPage />} />
+        <Route path="/projetos" element={<ProjectsBrowsePage />} />
+        <Route path="/perfil/:id" element={<PublicProfilePage />} />
+      </Route>
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route path="/painel" element={<DashboardPage />} />
+          <Route path="/perfil" element={<ProfilePage />} />
+          <Route path="/projetos" element={<ProjectsBrowsePage />} />
+          <Route path="/projetos/novo" element={<ProjectCreatePage />} />
+          <Route path="/projetos/:id" element={<ProjectDetailPage />} />
+          <Route path="/propostas" element={<ProposalsPage />} />
+          <Route path="/contratos" element={<ContractsListPage />} />
+          <Route path="/contratos/:id" element={<ContractDetailPage />} />
+          <Route path="/mensagens" element={<MessagesInboxPage />} />
+          <Route path="/mensagens/:id" element={<MessageThreadPage />} />
+          <Route path="/carteira" element={<WalletPage />} />
+          <Route path="/avaliacoes" element={<ReviewsPage />} />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
