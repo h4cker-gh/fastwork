@@ -1,8 +1,9 @@
 // Made by Hexo
 import { useEffect, useState } from "react";
+import { apiRequest } from "../../lib/api";
 import { cn } from "../../lib/cn";
 
-interface NetworkIP {
+interface NetworkAddress {
   ip: string | null;
 }
 
@@ -14,11 +15,7 @@ export function NetworkIP({ className }: { className?: string }) {
   useEffect(() => {
     let mounted = true;
 
-    fetch("/api/network/ip")
-      .then((res) => {
-        if (!res.ok) throw new Error("Network endpoint unavailable");
-        return res.json() as Promise<NetworkIP>;
-      })
+    apiRequest<NetworkAddress>("/network/ip")
       .then((data) => {
         if (mounted) setIp(data.ip);
       })

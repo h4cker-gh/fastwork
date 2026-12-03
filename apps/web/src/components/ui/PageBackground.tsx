@@ -16,7 +16,7 @@ export function PageBackground({ children }: { children: ReactNode }) {
       {/* Blue glow — bottom-right */}
       <div
         aria-hidden="true"
-        className="pointer-events-none -right-48 -bottom-48 h-[48rem] w-[48rem] rounded-full opacity-[0.05] blur-[120px]"
+        className="pointer-events-none absolute -right-48 -bottom-48 h-[48rem] w-[48rem] rounded-full opacity-[0.05] blur-[120px]"
         style={{
           background: "radial-gradient(circle, #3665f5 0%, transparent 70%)",
         }}

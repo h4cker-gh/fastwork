@@ -52,6 +52,8 @@ export type ContractListItem = {
   projectTitle: string;
   deadline: string;
   createdAt: string;
+  clientId: string;
+  freelancerId: string;
   partner: {
     id: string;
     name: string;

@@ -1,171 +1,99 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import type { ProposalListItem } from "@fastwork/shared";
+import { FileText, SearchX } from "lucide-react";
 import { useState } from "react";
-import { AlertCircle, CheckCircle2, XCircle } from "lucide-react";
-import { Avatar } from "../components/ui/Avatar";
 import { Button } from "../components/ui/Button";
-import { Alert } from "../components/ui/Alert";
-import { cn } from "../lib/cn";
+import { EmptyState } from "../components/ui/EmptyState";
+import { ListSkeleton } from "../components/ui/ListSkeleton";
+import { PageHeader } from "../components/ui/PageHeader";
+import { ProposalList } from "../features/projects/components/ProposalList";
 import { apiRequest } from "../lib/api";
-import { useAuth } from "../features/auth/AuthContext";
+import { cn } from "../lib/cn";
 
-function formatCents(value: number): string {
-  return `R$ ${(value / 100).toLocaleString("pt-BR")}`;
-}
+const filters = [
+  ["all", "Todas"],
+  ["pending", "Pendentes"],
+  ["accepted", "Aceitas"],
+  ["rejected", "Rejeitadas"],
+] as const;
 
-type ProposalItem = {
-  id: string;
-  message: string;
-  priceCents: number;
-  estimatedDays: number;
-  status: string;
-  createdAt: string;
-  freelancer: { id: string; name: string; avatarUrl: string | null; skills: string[] };
-};
+type ProposalFilter = (typeof filters)[number][0];
 
-type ProposalList = { proposals: ProposalItem[] };
-
+/** List of proposals submitted by the signed-in freelancer. */
 export function ProposalsPage() {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  const [filter, setFilter] = useState<"all" | "pending" | "accepted" | "rejected">("all");
+  const [filter, setFilter] = useState<ProposalFilter>("all");
 
-  const { data, isLoading } = useQuery<ProposalList>({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["proposals", "mine"],
     queryFn: async () => {
-      const resp = await apiRequest<ProposalList>("/proposals/mine");
-      return resp;
+      const response = await apiRequest<{ proposals: ProposalListItem[] }>("/proposals/mine");
+      return response.proposals;
     },
   });
 
-  const acceptProposal = useMutation({
-    mutationFn: async (proposalId: string) => {
-      await apiRequest<{ contract: { id: string } }>(`/proposals/${proposalId}/accept`, {
-        method: "POST",
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["proposals", "mine"] });
-    },
-  });
-
-  const rejectProposal = useMutation({
-    mutationFn: async (proposalId: string) => {
-      await apiRequest<void>(`/proposals/${proposalId}/reject`, {
-        method: "POST",
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["proposals", "mine"] });
-    },
-  });
-
-  const proposals = data?.proposals ?? [];
-  const filtered = filter === "all" ? proposals : proposals.filter((p) => p.status === filter.toUpperCase());
+  const proposals = data ?? [];
+  const filtered =
+    filter === "all"
+      ? proposals
+      : proposals.filter((proposal) => proposal.status === filter.toUpperCase());
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Minhas Propostas</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Acompanhe o status das suas propostas enviadas.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Minhas propostas"
+        description="Acompanhe o status das propostas que você enviou."
+      />
 
-      {/* Filters */}
-      <div className="flex gap-2">
-        {(["all", "pending", "accepted", "rejected"] as const).map((f) => (
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar propostas">
+        {filters.map(([key, label]) => (
           <button
-            key={f}
-            onClick={() => setFilter(f)}
+            key={key}
+            type="button"
+            aria-pressed={filter === key}
+            onClick={() => setFilter(key)}
             className={cn(
-              "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
-              filter === f
+              "rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              filter === key
                 ? "bg-primary text-primary-foreground"
-                : "bg-surface text-muted-foreground hover:bg-surface-hover",
+                : "bg-surface text-muted-foreground hover:bg-surface-hover hover:text-foreground",
             )}
           >
-            {f === "all" && "Todas"}
-            {f === "pending" && "Pendentes"}
-            {f === "accepted" && "Aceitas"}
-            {f === "rejected" && "Rejeitadas"}
+            {label}
           </button>
         ))}
       </div>
 
-      {/* List */}
       {isLoading ? (
-        <div className="flex h-40 items-center justify-center text-muted-foreground">Carregando...</div>
-      ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-12 text-center">
-          <p className="text-muted-foreground">Nenhuma proposta encontrada.</p>
-        </div>
+        <ListSkeleton rows={4} className="xl:grid-cols-2" />
+      ) : error ? (
+        <EmptyState
+          icon={SearchX}
+          title="Não foi possível carregar suas propostas"
+          description={error.message}
+          action={
+            <Button size="sm" variant="secondary" onClick={() => void refetch()}>
+              Tentar novamente
+            </Button>
+          }
+        />
       ) : (
-        <div className="space-y-3">
-          {filtered.map((proposal) => (
-            <div key={proposal.id} className="rounded-xl border bg-card p-5">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <Avatar name={proposal.freelancer.name} src={proposal.freelancer.avatarUrl} size="md" />
-                  <div>
-                    <p className="font-semibold text-foreground">{proposal.freelancer.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {formatCents(proposal.priceCents)} · {proposal.estimatedDays} dias
-                    </p>
-                    {proposal.freelancer.skills.length > 0 && (
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {proposal.freelancer.skills.join(" · ")}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <span
-                  className={cn(
-                    "rounded-full px-3 py-1 text-xs font-medium",
-                    proposal.status === "PENDING" && "bg-warning/20 text-warning",
-                    proposal.status === "ACCEPTED" && "bg-success/20 text-success",
-                    proposal.status === "REJECTED" && "bg-danger/20 text-danger",
-                  )}
-                >
-                  {proposal.status === "PENDING" && "Pendente"}
-                  {proposal.status === "ACCEPTED" && "Aceita"}
-                  {proposal.status === "REJECTED" && "Rejeitada"}
-                </span>
-              </div>
-              <p className="mt-3 text-sm text-muted-foreground">{proposal.message}</p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Enviada em {new Date(proposal.createdAt).toLocaleDateString("pt-BR")}
-              </p>
+        <ProposalList
+          proposals={filtered}
+          emptyTitle={filter === "all" ? "Nenhuma proposta enviada" : "Nenhuma proposta neste filtro"}
+          emptyDescription={
+            filter === "all"
+              ? "Explore projetos abertos e envie sua primeira proposta."
+              : "Troque o filtro para ver outras propostas."
+          }
+        />
+      )}
 
-              {/* Client actions */}
-              {proposal.status === "PENDING" && (
-                <div className="mt-4 flex gap-2">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => acceptProposal.mutate(proposal.id)}
-                    isLoading={acceptProposal.isPending}
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    Aceitar
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      if (window.confirm("Rejeitar esta proposta?")) {
-                        rejectProposal.mutate(proposal.id);
-                      }
-                    }}
-                    isLoading={rejectProposal.isPending}
-                  >
-                    <XCircle className="h-4 w-4" />
-                    Rejeitar
-                  </Button>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+      {!isLoading && !error && filtered.length > 0 && (
+        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+          <FileText className="h-4 w-4" aria-hidden="true" />
+          {filtered.length} proposta{filtered.length !== 1 ? "s" : ""} exibida
+          {filtered.length !== 1 ? "s" : ""}
+        </p>
       )}
     </div>
   );

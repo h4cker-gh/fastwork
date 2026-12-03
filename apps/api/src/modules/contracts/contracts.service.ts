@@ -9,6 +9,8 @@ const contractListItemSelect = {
   id: true,
   amountCents: true,
   status: true,
+  clientId: true,
+  freelancerId: true,
   project: { select: { title: true, deadline: true } },
   createdAt: true,
   client: { select: { id: true, name: true, avatarUrl: true } },
@@ -49,6 +51,8 @@ function toListItem(contract: any, userId: string): ContractListItem {
     projectTitle: contract.project.title,
     deadline: contract.project.deadline.toISOString(),
     createdAt: contract.createdAt.toISOString(),
+    clientId: contract.clientId,
+    freelancerId: contract.freelancerId,
     partner: {
       id: partner.id,
       name: partner.name,

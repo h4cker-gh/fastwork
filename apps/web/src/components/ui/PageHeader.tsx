@@ -22,15 +22,15 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "rounded-2xl border-border bg-card p-6 shadow-sm sm:p-8",
+        "rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6 lg:p-8",
         className,
       )}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex-1 min-w-0">
-          <h2 className="text-2xl font-display font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-display font-bold tracking-tight text-foreground sm:text-3xl">
             {title}
-          </h2>
+          </h1>
           {description && (
             <p className="mt-1 text-sm text-muted-foreground sm:text-base">
               {description}

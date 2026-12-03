@@ -1,179 +1,139 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ContractThread, MessageItem } from "@fastwork/shared";
+import { ArrowLeft, MessageSquare } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useParams, Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { Send, ArrowLeft } from "lucide-react";
+import { useParams } from "react-router-dom";
+import { Button, ButtonLink } from "../components/ui/Button";
+import { EmptyState } from "../components/ui/EmptyState";
 import { useAuth } from "../features/auth/AuthContext";
-import { apiRequest } from "../lib/api";
-import { Avatar } from "../components/ui/Avatar";
-import { Button } from "../components/ui/Button";
+import { MessageBubble } from "../features/messages/components/MessageBubble";
+import { MessageComposer } from "../features/messages/components/MessageComposer";
+import { ApiError, apiRequest } from "../lib/api";
 
-type MessageItem = {
-  id: string;
-  body: string;
-  createdAt: string;
-  sender: {
-    id: string;
-    name: string;
-    avatarUrl: string | null;
-  };
-};
-
-type ContractThread = {
-  id: string;
-  messages: MessageItem[];
-  projectTitle: string;
-};
-
+/** Contract chat with polling, send feedback and auto-scroll. */
 export function MessageThreadPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
-  const [message, setMessage] = useState("");
+  const queryClient = useQueryClient();
   const bottomRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
 
-  if (!id) return null;
-
-  const { data, isLoading, refetch } = useQuery<ContractThread>({
+  const threadQuery = useQuery({
     queryKey: ["message-thread", id],
-    queryFn: async () => {
-      const resp = await apiRequest<ContractThread>(`/messages/contract/${id}`);
-      return resp;
-    },
+    queryFn: () => apiRequest<ContractThread>(`/messages/contract/${id}`),
+    enabled: Boolean(id),
     refetchInterval: 5000,
   });
 
-  async function handleSend(e: React.FormEvent) {
-    e.preventDefault();
-    if (!message.trim()) return;
+  const sendMutation = useMutation({
+    mutationFn: (body: string) =>
+      apiRequest<{ message: MessageItem }>(`/messages/contract/${id}`, {
+        method: "POST",
+        body: { body },
+      }),
+    onSuccess: () => {
+      setSendError(null);
+      void queryClient.invalidateQueries({ queryKey: ["message-thread", id] });
+      void queryClient.invalidateQueries({ queryKey: ["messages-inbox"] });
+    },
+    onError: (error) => {
+      setSendError(
+        error instanceof ApiError ? error.message : "Não foi possível enviar a mensagem.",
+      );
+    },
+  });
 
-    const resp = await fetch(`/api/messages/contract/${id}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ body: message.trim() }),
-    });
-
-    if (resp.ok) {
-      setMessage("");
-      refetch();
-      inputRef.current?.focus();
-    }
-  }
+  const messages = threadQuery.data?.messages ?? [];
+  const messageCount = messages.length;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [data?.messages.length]);
+  }, [messageCount]);
 
-  if (isLoading) {
+  if (threadQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-4xl p-6">
-        <div className="flex h-40 items-center justify-center text-muted-foreground">
-          Carregando conversa...
-        </div>
+      <div className="mx-auto w-full max-w-5xl space-y-4">
+        <div className="h-10 w-52 animate-pulse rounded-lg bg-surface" aria-hidden="true" />
+        <div className="h-[55vh] animate-pulse rounded-2xl border border-border bg-card" aria-hidden="true" />
       </div>
     );
   }
 
-  const messages = data?.messages ?? [];
-  const projectTitle = data?.projectTitle ?? "";
+  if (threadQuery.error || !threadQuery.data) {
+    return (
+      <EmptyState
+        icon={MessageSquare}
+        title="Conversa indisponível"
+        description={
+          threadQuery.error instanceof Error
+            ? threadQuery.error.message
+            : "Você não tem acesso a esta conversa."
+        }
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button size="sm" variant="secondary" onClick={() => void threadQuery.refetch()}>
+              Tentar novamente
+            </Button>
+            <ButtonLink to="/mensagens" size="sm" variant="ghost">
+              Voltar à caixa de entrada
+            </ButtonLink>
+          </div>
+        }
+      />
+    );
+  }
+
+  const thread = threadQuery.data;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 p-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link to="/mensagens">
-          <ArrowLeft className="h-5 w-5 text-muted-foreground hover:text-foreground" />
-        </Link>
-        <div>
-          <h1 className="text-lg font-semibold text-foreground">
-            {projectTitle}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {messages.length} mensagem{messages.length !== 1 ? "s" : ""}
-          </p>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <ButtonLink to="/mensagens" variant="ghost" size="sm" aria-label="Voltar às mensagens">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </ButtonLink>
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-semibold text-foreground sm:text-xl">
+              {thread.projectTitle}
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              {messageCount} {messageCount === 1 ? "mensagem" : "mensagens"}
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Messages */}
-      <div className="h-[calc(100vh-260px)] overflow-y-auto rounded-xl border bg-card p-4">
-        {messages.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-muted-foreground/60">
-            Nenhuma mensagem ainda. Inicie a conversa!
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {messages.map((msg) => {
-              const isMe = msg.sender.id === user?.id;
-              return (
-                <div
-                  key={msg.id}
-                  className={`flex ${isMe ? "justify-end" : "justify-start"}`}
-                >
-                  <div
-                    className={`flex max-w-[75%] items-end gap-2 ${
-                      isMe ? "flex-row-reverse" : "flex-row"
-                    }`}
-                  >
-                    {!isMe && (
-                      <Avatar
-                        name={msg.sender.name}
-                        src={msg.sender.avatarUrl}
-                        size="sm"
-                      />
-                    )}
-                    <div
-                      className={`rounded-2xl px-4 py-2 ${
-                        isMe
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-foreground"
-                      }`}
-                    >
-                      <p className="text-sm">{msg.body}</p>
-                      <p
-                        className={`mt-1 text-[10px] ${
-                          isMe ? "text-primary-foreground/60" : "text-muted-foreground"
-                        }`}
-                      >
-                        {new Date(msg.createdAt).toLocaleString("pt-BR", {
-                          day: "2-digit",
-                          month: "2-digit",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-            <div ref={bottomRef} />
-          </div>
-        )}
-      </div>
+      <div className="flex h-[calc(100dvh-20rem)] min-h-[320px] flex-col overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+          {messages.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+              <span className="rounded-full bg-surface p-3 text-muted-foreground ring-1 ring-border">
+                <MessageSquare className="h-7 w-7" aria-hidden="true" />
+              </span>
+              <p className="text-sm text-muted-foreground">
+                Nenhuma mensagem ainda. Inicie a conversa abaixo.
+              </p>
+            </div>
+          ) : (
+            messages.map((message) => (
+              <MessageBubble
+                key={message.id}
+                message={message}
+                isMine={message.sender.id === user?.id}
+              />
+            ))
+          )}
+          <div ref={bottomRef} />
+        </div>
 
-      {/* Send form */}
-      <form
-        onSubmit={handleSend}
-        className="flex gap-3 rounded-xl border bg-card p-3"
-      >
-        <textarea
-          ref={inputRef}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="Escreva uma mensagem..."
-          rows={1}
-          className="min-h-[40px] flex-1 resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary"
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              handleSend(e);
-            }
-          }}
-        />
-        <Button type="submit" size="sm" variant="primary" disabled={!message.trim()}>
-          <Send className="h-4 w-4" />
-        </Button>
-      </form>
+        <div className="border-t border-border bg-background/60 p-3">
+          <MessageComposer
+            onSend={(body) => sendMutation.mutateAsync(body).then(() => undefined)}
+            isSending={sendMutation.isPending}
+            error={sendError}
+          />
+        </div>
+      </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { Router } from "express";
 import { createProposalSchema } from "@fastwork/shared";
 import {
   createProposal,
+  getMyProposals,
   getProjectProposals,
   getProposalById,
   acceptProposal,
@@ -12,6 +13,11 @@ import { AppError } from "../../lib/errors";
 import { requireAuth } from "../../middleware/auth";
 
 export const proposalsRouter = Router();
+
+proposalsRouter.get("/mine", requireAuth, async (request, response) => {
+  const proposals = await getMyProposals(request.userId!);
+  response.json({ proposals });
+});
 
 proposalsRouter.get("/project/:projectId", requireAuth, async (request, response) => {
   const userId = request.userId!;

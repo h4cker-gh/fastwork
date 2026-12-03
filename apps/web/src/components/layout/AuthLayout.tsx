@@ -40,7 +40,7 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
           }}
         />
         <div
-          className="pointer-events-none -right-48 -bottom-48 h-[40rem] w-[40rem] rounded-full opacity-[0.05] blur-[120px]"
+          className="pointer-events-none absolute -right-48 -bottom-48 h-[40rem] w-[40rem] rounded-full opacity-[0.05] blur-[120px]"
           style={{
             background: "radial-gradient(circle, #3665f5 0%, transparent 70%)",
           }}
@@ -93,7 +93,7 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
       </aside>
 
       {/* ── Right form panel ─────────────────────────────────────── */}
-      <main className="relative flex min-h-screen items-center justify-center bg-background lg:w-1/2 lg:overflow-hidden">
+      <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background lg:w-1/2">
         {/* Subtle glows */}
         <div
           aria-hidden="true"
@@ -102,7 +102,7 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none -right-24 -bottom-24 h-[40rem] w-[40rem] rounded-full opacity-[0.03] blur-[100px]"
+          className="pointer-events-none absolute -right-24 -bottom-24 h-[40rem] w-[40rem] rounded-full opacity-[0.03] blur-[100px]"
           style={{ background: "radial-gradient(circle, #3665f5 0%, transparent 70%)" }}
         />
         <div

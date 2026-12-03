@@ -74,47 +74,33 @@ export function LoginPage() {
       }
     >
       <form className="space-y-5" onSubmit={handleSubmit} noValidate>
-        <div className="space-y-2">
-          <label htmlFor="email" className="text-sm font-medium text-foreground">
-            E-mail
-          </label>
-          <div className="relative">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              placeholder="voce@exemplo.com"
-              value={form.email}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, email: event.target.value }))
-              }
-              required
-              className="pl-10"
-            />
-          </div>
-        </div>
+        <Input
+          id="email"
+          label="E-mail"
+          type="email"
+          autoComplete="email"
+          placeholder="voce@exemplo.com"
+          icon={<Mail aria-hidden="true" />}
+          value={form.email}
+          onChange={(event) =>
+            setForm((current) => ({ ...current, email: event.target.value }))
+          }
+          required
+        />
 
-        <div className="space-y-2">
-          <label htmlFor="password" className="text-sm font-medium text-foreground">
-            Senha
-          </label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="Sua senha"
-              value={form.password}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, password: event.target.value }))
-              }
-              required
-              className="pl-10"
-            />
-          </div>
-        </div>
+        <Input
+          id="password"
+          label="Senha"
+          type="password"
+          autoComplete="current-password"
+          placeholder="Sua senha"
+          icon={<Lock aria-hidden="true" />}
+          value={form.password}
+          onChange={(event) =>
+            setForm((current) => ({ ...current, password: event.target.value }))
+          }
+          required
+        />
 
         {errorMessage && <Alert>{errorMessage}</Alert>}
 

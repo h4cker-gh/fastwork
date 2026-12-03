@@ -2,6 +2,7 @@
 import { Route, Routes } from "react-router-dom";
 import { AppLayout } from "./components/layout/AppLayout";
 import { PublicLayout } from "./components/layout/PublicLayout";
+import { SessionLayout } from "./components/layout/SessionLayout";
 import { ProtectedRoute } from "./features/auth/ProtectedRoute";
 import { PublicOnlyRoute } from "./features/auth/PublicOnlyRoute";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -35,17 +36,19 @@ export function App() {
 
       <Route element={<PublicLayout />}>
         <Route path="/sobre-nos" element={<SobreNosPage />} />
-        <Route path="/projetos" element={<ProjectsBrowsePage />} />
         <Route path="/perfil/:id" element={<PublicProfilePage />} />
+      </Route>
+
+      <Route element={<SessionLayout />}>
+        <Route path="/projetos" element={<ProjectsBrowsePage />} />
+        <Route path="/projetos/:id" element={<ProjectDetailPage />} />
       </Route>
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/painel" element={<DashboardPage />} />
           <Route path="/perfil" element={<ProfilePage />} />
-          <Route path="/projetos" element={<ProjectsBrowsePage />} />
           <Route path="/projetos/novo" element={<ProjectCreatePage />} />
-          <Route path="/projetos/:id" element={<ProjectDetailPage />} />
           <Route path="/propostas" element={<ProposalsPage />} />
           <Route path="/contratos" element={<ContractsListPage />} />
           <Route path="/contratos/:id" element={<ContractDetailPage />} />

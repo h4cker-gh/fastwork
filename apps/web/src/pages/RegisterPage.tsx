@@ -79,8 +79,6 @@ export function RegisterPage() {
     }
   }
 
-  const inputBase = "pl-10";
-
   return (
     <AuthLayout
       title="Crie sua conta."
@@ -98,86 +96,58 @@ export function RegisterPage() {
       }
     >
       <form className="space-y-5" onSubmit={handleSubmit} noValidate>
-        <div className="space-y-2">
-          <label htmlFor="name" className="text-sm font-medium text-foreground">
-            Nome completo
-          </label>
-          <div className="relative">
-            <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <Input
-              id="name"
-              type="text"
-              autoComplete="name"
-              placeholder="Seu nome"
-              value={form.name}
-              onChange={(event) => updateField("name", event.target.value)}
-              error={fieldErrors.name}
-              required
-              className={inputBase}
-            />
-          </div>
-        </div>
+        <Input
+          id="name"
+          label="Nome completo"
+          type="text"
+          autoComplete="name"
+          placeholder="Seu nome"
+          icon={<User aria-hidden="true" />}
+          value={form.name}
+          onChange={(event) => updateField("name", event.target.value)}
+          error={fieldErrors.name}
+          required
+        />
 
-        <div className="space-y-2">
-          <label htmlFor="register-email" className="text-sm font-medium text-foreground">
-            E-mail
-          </label>
-          <div className="relative">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <Input
-              id="register-email"
-              type="email"
-              autoComplete="email"
-              placeholder="voce@exemplo.com"
-              value={form.email}
-              onChange={(event) => updateField("email", event.target.value)}
-              error={fieldErrors.email}
-              required
-              className={inputBase}
-            />
-          </div>
-        </div>
+        <Input
+          id="register-email"
+          label="E-mail"
+          type="email"
+          autoComplete="email"
+          placeholder="voce@exemplo.com"
+          icon={<Mail aria-hidden="true" />}
+          value={form.email}
+          onChange={(event) => updateField("email", event.target.value)}
+          error={fieldErrors.email}
+          required
+        />
 
-        <div className="space-y-2">
-          <label htmlFor="password" className="text-sm font-medium text-foreground">
-            Senha
-          </label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <Input
-              id="password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="Crie uma senha"
-              value={form.password}
-              onChange={(event) => updateField("password", event.target.value)}
-              error={fieldErrors.password}
-              hint="Use pelo menos 8 caracteres."
-              required
-              className={inputBase}
-            />
-          </div>
-        </div>
+        <Input
+          id="password"
+          label="Senha"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Crie uma senha"
+          icon={<Lock aria-hidden="true" />}
+          value={form.password}
+          onChange={(event) => updateField("password", event.target.value)}
+          error={fieldErrors.password}
+          hint="Use pelo menos 8 caracteres."
+          required
+        />
 
-        <div className="space-y-2">
-          <label htmlFor="passwordConfirmation" className="text-sm font-medium text-foreground">
-            Confirmar senha
-          </label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <Input
-              id="passwordConfirmation"
-              type="password"
-              autoComplete="new-password"
-              placeholder="Repita a senha"
-              value={form.passwordConfirmation}
-              onChange={(event) => updateField("passwordConfirmation", event.target.value)}
-              error={fieldErrors.passwordConfirmation}
-              required
-              className={inputBase}
-            />
-          </div>
-        </div>
+        <Input
+          id="passwordConfirmation"
+          label="Confirmar senha"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Repita a senha"
+          icon={<Lock aria-hidden="true" />}
+          value={form.passwordConfirmation}
+          onChange={(event) => updateField("passwordConfirmation", event.target.value)}
+          error={fieldErrors.passwordConfirmation}
+          required
+        />
 
         {formError && <Alert>{formError}</Alert>}
 

@@ -1,337 +1,178 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
-import { AlertCircle, ArrowLeft, CalendarDays, Tag } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ProjectDetail, ProposalListItem } from "@fastwork/shared";
+import { FileQuestion } from "lucide-react";
+import { useParams } from "react-router-dom";
 import { Alert } from "../components/ui/Alert";
-import { Avatar } from "../components/ui/Avatar";
-import { Button } from "../components/ui/Button";
-import { Input } from "../components/ui/Input";
-import { Textarea } from "../components/ui/Textarea";
+import { Button, ButtonLink } from "../components/ui/Button";
+import { DetailSkeleton } from "../components/ui/DetailSkeleton";
+import { EmptyState } from "../components/ui/EmptyState";
 import { useAuth } from "../features/auth/AuthContext";
-import { cn } from "../lib/cn";
-import { ApiError, apiRequest } from "../lib/api";
+import { ProjectDetailHeader } from "../features/projects/components/ProjectDetailHeader";
+import { ProposalForm } from "../features/projects/components/ProposalForm";
+import { ProposalList } from "../features/projects/components/ProposalList";
+import { apiRequest } from "../lib/api";
+import { projectStatus } from "../lib/status";
 
-function formatCents(value: number): string {
-  return `R$ ${(value / 100).toLocaleString("pt-BR")}`;
-}
-
-function statusLabel(status: string): string {
-  const map: Record<string, string> = {
-    OPEN: "Aberto",
-    IN_PROGRESS: "Em andamento",
-    DELIVERED: "Entregue",
-    COMPLETED: "Concluído",
-    CANCELLED: "Cancelado",
-  };
-  return map[status] ?? status;
-}
-
-function statusBadge(status: string): string {
-  const map: Record<string, string> = {
-    OPEN: "bg-success/20 text-success",
-    IN_PROGRESS: "bg-warning/20 text-warning",
-    DELIVERED: "bg-info/20 text-info",
-    COMPLETED: "bg-muted-foreground/20 text-muted-foreground",
-    CANCELLED: "bg-danger/20 text-danger",
-  };
-  return map[status] ?? "";
-}
-
-type ProjectDetail = {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  budgetCents: number;
-  deadline: string;
-  status: string;
-  createdAt: string;
-  client: { id: string; name: string; avatarUrl: string | null };
-  freelancer?: { id: string; name: string; avatarUrl: string | null };
-};
-
-type ProposalItem = {
-  id: string;
-  message: string;
-  priceCents: number;
-  estimatedDays: number;
-  status: string;
-  createdAt: string;
-  freelancer: { id: string; name: string; avatarUrl: string | null; skills: string[] };
-};
-
-type ProposalFormErrors = Partial<Record<"priceCents" | "message" | "estimatedDays", string>>;
-
+/** Project detail with proposals for the client and an application form for freelancers. */
 export function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [showForm, setShowForm] = useState(false);
-  const [formErrors, setFormErrors] = useState<ProposalFormErrors>({});
-  const [formMessage, setFormMessage] = useState("");
-  const [formPrice, setFormPrice] = useState("");
-  const [formDays, setFormDays] = useState("");
 
-  const { data: project, isLoading: projectLoading } = useQuery<ProjectDetail>({
+  const projectQuery = useQuery({
     queryKey: ["project", id],
     queryFn: async () => {
-      const resp = await apiRequest<{ project: ProjectDetail }>(`/projects/${id}`);
-      return resp.project;
+      const response = await apiRequest<{ project: ProjectDetail }>(`/projects/${id}`);
+      return response.project;
     },
+    enabled: Boolean(id),
   });
 
-  const { data: proposalsData, isLoading: proposalsLoading } = useQuery<ProposalItem[]>({
+  const proposalsQuery = useQuery({
     queryKey: ["proposals", id],
     queryFn: async () => {
-      const resp = await apiRequest<{ proposals: ProposalItem[] }>(`/proposals/project/${id}`);
-      return resp.proposals;
-    },
-  });
-
-  const proposals = proposalsData ?? [];
-  const isLoading = projectLoading || proposalsLoading;
-
-  const createProposal = useMutation({
-    mutationFn: async (input: { priceCents: number; message: string; estimatedDays: number }) => {
-      const resp = await apiRequest<{ proposal: { id: string } }>(
-        `/proposals/project/${project!.id}`,
-        { method: "POST", body: input },
+      const response = await apiRequest<{ proposals: ProposalListItem[] }>(
+        `/proposals/project/${id}`,
       );
-      return resp;
+      return response.proposals;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["proposals", id] });
-      setShowForm(false);
-      setFormMessage("");
-      setFormPrice("");
-      setFormDays("");
-      setFormErrors({});
-    },
-    onError: (error) => {
-      if (error instanceof ApiError && error.fields) {
-        setFormErrors(error.fields as ProposalFormErrors);
-      }
-    },
+    enabled: Boolean(id) && Boolean(user),
   });
 
-  if (isLoading) {
+  if (projectQuery.isLoading) {
+    return <DetailSkeleton />;
+  }
+
+  if (projectQuery.error || !projectQuery.data) {
     return (
-      <div className="mx-auto max-w-4xl p-6">
-        <div className="flex h-40 items-center justify-center text-muted-foreground">Carregando...</div>
-      </div>
+      <EmptyState
+        icon={FileQuestion}
+        title="Projeto não encontrado"
+        description={
+          projectQuery.error instanceof Error
+            ? projectQuery.error.message
+            : "O endereço pode estar incorreto ou o projeto foi removido."
+        }
+        action={
+          <Button size="sm" variant="secondary" onClick={() => void projectQuery.refetch()}>
+            Tentar novamente
+          </Button>
+        }
+      />
     );
   }
 
-  if (!project) {
-    return (
-      <div className="mx-auto max-w-4xl p-6">
-        <Alert>Projeto não encontrado.</Alert>
-      </div>
-    );
-  }
-
+  const project = projectQuery.data;
+  const proposals = proposalsQuery.data ?? [];
   const isClient = user?.id === project.client.id;
-  const hasProposed = user && proposals.some((p) => p.freelancer.id === user.id);
-
-  async function handleProposalSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const priceCents = parseInt(formPrice, 10);
-    const estimatedDays = parseInt(formDays, 10);
-
-    const errors: ProposalFormErrors = {};
-    if (!formPrice || isNaN(priceCents) || priceCents < 100) {
-      errors.priceCents = "Informe um valor válido (mínimo R$ 1,00).";
-    }
-    if (!formDays || isNaN(estimatedDays) || estimatedDays < 1) {
-      errors.estimatedDays = "Informe um prazo válido (mínimo 1 dia).";
-    }
-    if (!formMessage || formMessage.trim().length < 20) {
-      errors.message = "A mensagem deve ter pelo menos 20 caracteres.";
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setFormErrors(errors);
-      return;
-    }
-
-    createProposal.mutate({ priceCents, message: formMessage, estimatedDays });
-  }
+  const hasProposed = Boolean(
+    user && proposals.some((proposal) => proposal.freelancer.id === user.id),
+  );
+  const canPropose = Boolean(user && !isClient && project.status === "OPEN" && !hasProposed);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      {/* Back link */}
-      <Link to="/projetos" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" />
-        Voltar aos projetos
-      </Link>
+    <div className="space-y-6">
+      <ProjectDetailHeader project={project} />
 
-      {/* Project header */}
-      <div className="rounded-xl border bg-card p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-3">
-            <h1 className="text-2xl font-bold text-foreground">{project.title}</h1>
-            <div className="flex items-center gap-4 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Tag className="h-4 w-4" />
-                {project.category}
-              </span>
-              <span className="flex items-center gap-1">
-                <CalendarDays className="h-4 w-4" />
-                Prazo: {new Date(project.deadline).toLocaleDateString("pt-BR")}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="space-y-6">
+          <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+            <h2 className="mb-3 text-lg font-semibold text-foreground">Descrição</h2>
+            <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
+              {project.description}
+            </p>
+          </section>
+
+          <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <h2 className="text-lg font-semibold text-foreground">Propostas</h2>
+              <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-medium tabular-nums text-muted-foreground">
+                {user ? proposals.length : "—"}
               </span>
             </div>
-          </div>
-          <div className="shrink-0 text-right">
-            <p className="text-2xl font-bold text-primary">{formatCents(project.budgetCents)}</p>
-            <span
-              className={cn(
-                "inline-block rounded-full px-3 py-1 text-xs font-medium",
-                statusBadge(project.status),
-              )}
-            >
-              {statusLabel(project.status)}
-            </span>
-          </div>
+
+            {user ? (
+              <>
+                {proposalsQuery.error && (
+                  <Alert>Não foi possível carregar as propostas deste projeto.</Alert>
+                )}
+
+                <ProposalList
+                  proposals={proposals}
+                  canManage={Boolean(isClient && project.status === "OPEN")}
+                  projectId={project.id}
+                  emptyTitle="Nenhuma proposta ainda"
+                  emptyDescription="As propostas enviadas por freelancers aparecerão aqui."
+                />
+              </>
+            ) : (
+              <div className="flex flex-col items-start gap-3 rounded-xl bg-surface p-5 ring-1 ring-inset ring-border">
+                <p className="text-sm text-muted-foreground">
+                  Entre na sua conta para ver as propostas e enviar a sua.
+                </p>
+                <ButtonLink
+                  to="/entrar"
+                  size="sm"
+                  state={{ from: `/projetos/${project.id}` }}
+                >
+                  Entrar para participar
+                </ButtonLink>
+              </div>
+            )}
+          </section>
         </div>
 
-        {/* Client info */}
-        <div className="mt-4 flex items-center gap-3 border-t pt-4">
-          <Avatar name={project.client.name} src={project.client.avatarUrl} size="md" />
-          <div>
-            <p className="text-sm font-medium text-foreground">{project.client.name}</p>
-            <p className="text-xs text-muted-foreground">Publicou em {new Date(project.createdAt).toLocaleDateString("pt-BR")}</p>
-          </div>
-        </div>
-
-        {/* Assigned freelancer */}
-        {project.freelancer && (
-          <div className="mt-3 flex items-center gap-2 text-sm text-info">
-            <Tag className="h-4 w-4" />
-            Freelancer: <span className="font-medium">{project.freelancer.name}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Description */}
-      <div className="rounded-xl border bg-card p-6">
-        <h2 className="mb-3 text-lg font-semibold text-foreground">Descrição</h2>
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{project.description}</p>
-      </div>
-
-      {/* Proposals */}
-      <div className="rounded-xl border bg-card p-6">
-        <h2 className="mb-3 text-lg font-semibold text-foreground">
-          Propostas ({proposals.length})
-        </h2>
-        {proposals.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhuma proposta enviada ainda.</p>
-        ) : (
-          <div className="space-y-3">
-            {proposals.map((proposal) => (
-              <div key={proposal.id} className="rounded-lg border p-4">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <Avatar name={proposal.freelancer.name} src={proposal.freelancer.avatarUrl} size="sm" />
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{proposal.freelancer.name}</p>
-                      {proposal.freelancer.skills.length > 0 && (
-                        <p className="text-xs text-muted-foreground">{proposal.freelancer.skills.join(", ")}</p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-semibold text-primary">{formatCents(proposal.priceCents)}</p>
-                    <p className="text-xs text-muted-foreground">{proposal.estimatedDays} dias</p>
-                  </div>
-                </div>
-                <p className="mt-2 text-sm text-muted-foreground">{proposal.message}</p>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">
-                    {new Date(proposal.createdAt).toLocaleDateString("pt-BR")}
-                  </span>
-                  <span
-                    className={cn(
-                      "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                      proposal.status === "PENDING" && "bg-warning/20 text-warning",
-                      proposal.status === "ACCEPTED" && "bg-success/20 text-success",
-                      proposal.status === "REJECTED" && "bg-danger/20 text-danger",
-                    )}
-                  >
-                    {proposal.status === "PENDING" && "Pendente"}
-                    {proposal.status === "ACCEPTED" && "Aceita"}
-                    {proposal.status === "REJECTED" && "Rejeitada"}
-                  </span>
-                </div>
+        <aside className="space-y-4">
+          <section className="rounded-2xl border border-border bg-card p-5">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              Resumo
+            </h2>
+            <dl className="mt-4 space-y-3 text-sm">
+              <div className="flex items-center justify-between gap-4">
+                <dt className="text-muted-foreground">Propostas</dt>
+                <dd className="font-semibold tabular-nums text-foreground">{proposals.length}</dd>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Proposal form (freelancers only) */}
-      {user && !isClient && !hasProposed && (
-        <div className="rounded-xl border bg-card p-6">
-          <button
-            type="button"
-            onClick={() => setShowForm(!showForm)}
-            className="text-lg font-semibold text-foreground"
-          >
-            {showForm ? "Fechar formulário" : "Enviar proposta"}
-          </button>
-
-          {showForm && (
-            <form onSubmit={handleProposalSubmit} className="mt-4 space-y-4">
-              {formErrors.message && (
-                <Alert variant="error">{formErrors.message}</Alert>
-              )}
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Input
-                  label="Seu valor (R$)"
-                  type="number"
-                  placeholder="Ex: 50000"
-                  value={formPrice}
-                  onChange={(e) => setFormPrice(e.target.value)}
-                  error={formErrors.priceCents}
-                  hint="Em centavos (R$ 500,00 = 50000)"
-                />
-                <Input
-                  label="Prazo estimado (dias)"
-                  type="number"
-                  placeholder="Ex: 7"
-                  value={formDays}
-                  onChange={(e) => setFormDays(e.target.value)}
-                  error={formErrors.estimatedDays}
-                />
+              <div className="flex items-center justify-between gap-4">
+                <dt className="text-muted-foreground">Prazo</dt>
+                <dd className="font-semibold text-foreground">
+                  {new Date(project.deadline).toLocaleDateString("pt-BR")}
+                </dd>
               </div>
+              <div className="flex items-center justify-between gap-4">
+                <dt className="text-muted-foreground">Status</dt>
+                <dd className="font-semibold text-foreground">
+                  {projectStatus(project.status).label}
+                </dd>
+              </div>
+            </dl>
+          </section>
 
-              <Textarea
-                label="Mensagem para o cliente"
-                placeholder="Descreva como você vai resolver o projeto..."
-                rows={5}
-                value={formMessage}
-                onChange={(e) => setFormMessage(e.target.value)}
-                error={formErrors.message}
+          {canPropose && (
+            <section className="rounded-2xl border border-border bg-card p-5">
+              <h2 className="mb-4 text-lg font-semibold text-foreground">Enviar proposta</h2>
+              <ProposalForm
+                projectId={project.id}
+                onSubmitted={() => {
+                  void queryClient.invalidateQueries({ queryKey: ["proposals", id] });
+                  void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+                }}
               />
-
-              <div className="flex justify-end">
-                <Button type="submit" isLoading={createProposal.isPending}>
-                  Enviar proposta
-                </Button>
-              </div>
-            </form>
+            </section>
           )}
-        </div>
-      )}
 
-      {user && isClient && (
-        <div className="rounded-xl border bg-card p-6">
-          <Alert variant="success">
-            Você é o cliente deste projeto. Gerencie as propostas na página de propostas.
-          </Alert>
-        </div>
-      )}
+          {hasProposed && (
+            <Alert variant="success">
+              Você já enviou uma proposta para este projeto. Acompanhe o status em Propostas.
+            </Alert>
+          )}
+
+          {isClient && (
+            <Alert variant="success">
+              Você é o cliente deste projeto. Gerencie as propostas na coluna ao lado.
+            </Alert>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

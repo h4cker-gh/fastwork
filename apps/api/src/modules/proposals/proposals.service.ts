@@ -104,6 +104,17 @@ export async function createProposal(
   return toDetail(proposal);
 }
 
+/** Lists every proposal submitted by the given freelancer. */
+export async function getMyProposals(freelancerId: string) {
+  const proposals = await prisma.proposal.findMany({
+    where: { freelancerId },
+    select: proposalListItemSelect,
+    orderBy: { createdAt: "desc" },
+  });
+
+  return proposals.map(toListItem);
+}
+
 /** Lists proposals for a project. */
 export async function getProjectProposals(userId: string, projectId: string) {
   const project = await prisma.project.findUnique({
