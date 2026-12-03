@@ -9,20 +9,25 @@ This is an academic project for the System Development course.
 
 ## Current status
 
-The foundation is implemented:
+The full MVP flow is implemented:
 
-- Public landing page in Portuguese
+- Public landing page, project browsing/detail and about page in Portuguese
 - Light and dark themes with system-preference detection
 - Registration, login, logout and session restoration
-- Authenticated dashboard shell
-- Editable profile with bio, skills and avatar upload
-- Public profile pages
-- SQLite database schema for the full product
-- Demo accounts and wallets
+- Responsive authenticated shell with a shared wide content rail
+- Dashboard with profile summary, stats, quick actions and recent contracts
+- Editable profile with bio, skills and avatar upload, plus public profile pages
+- Project publishing, category filters, pagination and proposals per project
+- Proposal inbox with accept/reject flow that creates the contract
+- Contracts with status transitions, delivery, revision, approval and cancellation
+- Contract messaging inbox and threads (5-second polling, no push transport)
+- Wallet with simulated deposits, escrow release/refund and transaction history
+- Client-to-freelancer reviews on completed contracts
+- SQLite database schema and demo seed for the whole product
 - Shared Zod schemas between frontend and backend
 - Integration tests for the authentication API
 
-The next slices add profiles, projects, proposals, protected payments, delivery and reviews.
+Known product gaps are tracked in `TODO.md`.
 
 ## Stack
 
@@ -186,6 +191,39 @@ All current endpoints are under `/api`.
 | `POST` | `/users/me/avatar` | Uploads an avatar (`image/png`, `image/jpeg` or `image/webp`, max 2 MB). |
 | `DELETE` | `/users/me/avatar` | Removes the avatar. |
 | `GET` | `/users/:id` | Returns a public profile (no email). |
+| `GET` | `/projects` | Lists projects with `page`, `limit`, `category`, `status` and `sortBy`; returns `{ items, pagination }`. |
+| `GET` | `/projects/my` | Lists projects owned by the signed-in client; returns `{ items }`. |
+| `GET` | `/projects/:id` | Returns a project with client and assigned freelancer. |
+| `POST` | `/projects` | Creates a project for the signed-in client. |
+| `PATCH` | `/projects/:id` | Updates an open project (owner only). |
+| `DELETE` | `/projects/:id` | Deletes an open project (owner only). |
+| `PATCH` | `/projects/:id/status` | Applies a project status transition. |
+| `GET` | `/proposals/mine` | Lists proposals sent by the signed-in freelancer. |
+| `GET` | `/proposals/project/:projectId` | Lists proposals for a project (participants only). |
+| `GET` | `/proposals/:id` | Returns one proposal (participants only). |
+| `POST` | `/proposals/project/:projectId` | Sends a proposal to an open project. |
+| `POST` | `/proposals/:id/accept` | Accepts a proposal and creates the contract atomically. |
+| `POST` | `/proposals/:id/reject` | Rejects a proposal (client only). |
+| `GET` | `/contracts` | Lists the user's contracts; optional `role=all\|client\|freelancer`. |
+| `GET` | `/contracts/:id` | Returns contract detail for a participant. |
+| `GET` | `/contracts/:id/status-labels` | Returns the Portuguese contract status labels. |
+| `GET` | `/contracts/:id/transitions` | Returns the allowed contract status transitions. |
+| `PATCH` | `/contracts/:id/status` | Applies a contract status transition. |
+| `POST` | `/contracts/:id/deliver` | Marks the contract as delivered (freelancer only). |
+| `POST` | `/contracts/:id/approve` | Approves the delivery and completes the contract (client only). |
+| `POST` | `/contracts/:id/revision` | Requests a revision (client only). |
+| `POST` | `/contracts/:id/cancel` | Cancels the contract (participants only). |
+| `POST` | `/contracts/:id/review` | Writes the client's review for a completed contract. |
+| `GET` | `/contracts/:id/review` | Returns the review for a contract, if present. |
+| `GET` | `/messages/inbox` | Lists the user's contract threads with the last message. |
+| `GET` | `/messages/contract/:contractId` | Returns the message thread (participants only). |
+| `POST` | `/messages/contract/:contractId` | Sends a message in a contract thread. |
+| `GET` | `/wallet/balance` | Returns the balance and recent transactions. |
+| `GET` | `/wallet/transactions` | Returns transactions; optional `limit` up to 200. |
+| `POST` | `/wallet/deposit` | Simulates a wallet deposit. |
+| `POST` | `/wallet/release` | Releases contract funds to the freelancer. |
+| `POST` | `/wallet/refund` | Refunds contract funds to the client. |
+| `GET` | `/network/ip` | Returns the caller's network address (diagnostics). |
 | `GET` | `/uploads/avatars/:file` | Serves an uploaded avatar. |
 
 The avatar upload sends the image as the **raw request body** with the image content type, so no

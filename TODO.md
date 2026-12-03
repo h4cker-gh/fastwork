@@ -8,6 +8,23 @@ Detailed product rules live in `README.md`; this file tracks delivery state only
 **Status:** `[ ]` todo · `[~]` in progress · `[x]` done
 **Priority:** P0 = blocks other features · P1 = current milestone · P2 = polish/after MVP
 
+> The numbered checklists below preserve the original delivery plan. The MVP flow is live;
+> see `README.md` for the shipped surface and the **Known gaps** list for verified remaining work.
+
+---
+
+## Known gaps (verified before the UI pass)
+
+- [ ] `GET /projects` has no text search, budget-range or skills filters; it also returns every
+      status by default instead of only `OPEN` public projects.
+- [ ] Wallet mutations are not wrapped in database transactions and deposits have no idempotency
+      key. `release` credits the freelancer even when the client balance is insufficient, and
+      `refund` can run for `AWAITING_DEPOSIT`, so the ledger can create or lose money.
+- [ ] Messages have no unread state, unread counters or pagination; the thread polls every 5 s.
+- [ ] Reviews are client → freelancer only; there is no `GET /users/:id/reviews` yet.
+- [ ] `GET /projects` sorting accepts `deadline` and `budget`, but the UI does not expose it.
+- [ ] Route naming: the TODO says `/sobre`, the app serves `/sobre-nos`.
+
 ---
 
 ## Already shipped
