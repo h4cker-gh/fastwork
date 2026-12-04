@@ -134,6 +134,7 @@ export function RegisterPage() {
           error={fieldErrors.password}
           hint="Use pelo menos 8 caracteres."
           required
+          showPasswordToggle
         />
 
         <Input
@@ -147,6 +148,7 @@ export function RegisterPage() {
           onChange={(event) => updateField("passwordConfirmation", event.target.value)}
           error={fieldErrors.passwordConfirmation}
           required
+          showPasswordToggle
         />
 
         {formError && <Alert>{formError}</Alert>}

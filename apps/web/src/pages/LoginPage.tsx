@@ -100,6 +100,7 @@ export function LoginPage() {
             setForm((current) => ({ ...current, password: event.target.value }))
           }
           required
+          showPasswordToggle
         />
 
         {errorMessage && <Alert>{errorMessage}</Alert>}

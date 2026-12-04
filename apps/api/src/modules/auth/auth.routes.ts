@@ -7,11 +7,12 @@ import {
   sessionCookieOptions,
 } from "../../lib/jwt";
 import { requireAuth } from "../../middleware/auth";
+import { authRateLimiter } from "../../middleware/rate-limiter";
 import { authenticateUser, getUserById, registerUser } from "./auth.service";
 
 export const authRouter = Router();
 
-authRouter.post("/register", async (request, response) => {
+authRouter.post("/register", authRateLimiter, async (request, response) => {
   const input = registerSchema.parse(request.body);
   const user = await registerUser(input);
   const token = await createSessionToken(user.id);
@@ -20,7 +21,7 @@ authRouter.post("/register", async (request, response) => {
   response.status(201).json({ user });
 });
 
-authRouter.post("/login", async (request, response) => {
+authRouter.post("/login", authRateLimiter, async (request, response) => {
   const input = loginSchema.parse(request.body);
   const user = await authenticateUser(input);
   const token = await createSessionToken(user.id);

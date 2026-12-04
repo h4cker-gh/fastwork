@@ -1,6 +1,6 @@
 import type { ProposalListItem } from "@fastwork/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, FileText, XCircle } from "lucide-react";
+import { CheckCircle2, FileText, Trash2, XCircle } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Alert } from "../../../components/ui/Alert";
@@ -11,6 +11,8 @@ import { ApiError, apiRequest } from "../../../lib/api";
 import { cn } from "../../../lib/cn";
 import { formatCents, formatDate } from "../../../lib/formatters";
 import { proposalStatus } from "../../../lib/status";
+import { useAuth } from "../../../features/auth/AuthContext";
+import { ReportButton } from "../../../features/reporting/components/ReportButton";
 
 type ProposalListProps = {
   proposals: ProposalListItem[];
@@ -30,6 +32,7 @@ export function ProposalList({
 }: ProposalListProps) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [error, setError] = useState<string | null>(null);
 
   const accept = useMutation({
@@ -67,6 +70,21 @@ export function ProposalList({
         mutationError instanceof ApiError
           ? mutationError.message
           : "Não foi possível rejeitar a proposta.",
+      );
+    },
+  });
+
+  const deleteProposal = useMutation({
+    mutationFn: (proposalId: string) =>
+      apiRequest<void>(`/proposals/${proposalId}`, { method: "DELETE" }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["proposals"] });
+    },
+    onError: (mutationError) => {
+      setError(
+        mutationError instanceof ApiError
+          ? mutationError.message
+          : "Não foi possível deletar a proposta.",
       );
     },
   });
@@ -154,6 +172,28 @@ export function ProposalList({
                 </Button>
               </div>
             )}
+
+            {proposal.freelancer.id === user?.id && proposal.status === "PENDING" && (
+              <div className="mt-4">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    if (window.confirm("Tem certeza que deseja deletar esta proposta?")) {
+                      deleteProposal.mutate(proposal.id);
+                    }
+                  }}
+                  isLoading={deleteProposal.isPending}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  Deletar proposta
+                </Button>
+              </div>
+            )}
+
+            <div className="mt-4 flex justify-end">
+              <ReportButton type="proposal" id={proposal.id} variant="ghost" size="sm" />
+            </div>
           </article>
         );
       })}

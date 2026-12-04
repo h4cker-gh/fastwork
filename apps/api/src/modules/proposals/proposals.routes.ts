@@ -8,6 +8,7 @@ import {
   getProposalById,
   acceptProposal,
   rejectProposal,
+  deleteProposal,
 } from "./proposals.service";
 import { AppError } from "../../lib/errors";
 import { requireAuth } from "../../middleware/auth";
@@ -48,5 +49,10 @@ proposalsRouter.post("/:id/accept", requireAuth, async (request, response) => {
 
 proposalsRouter.post("/:id/reject", requireAuth, async (request, _response) => {
   await rejectProposal(request.params.id as string, request.userId!);
+  _response.status(204).send();
+});
+
+proposalsRouter.delete("/:id", requireAuth, async (request, _response) => {
+  await deleteProposal(request.params.id as string, request.userId!);
   _response.status(204).send();
 });

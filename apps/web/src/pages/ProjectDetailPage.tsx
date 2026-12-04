@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ProjectDetail, ProposalListItem } from "@fastwork/shared";
-import { FileQuestion } from "lucide-react";
-import { useParams } from "react-router-dom";
+import { FileQuestion, Trash2 } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useState } from "react";
 import { Alert } from "../components/ui/Alert";
 import { Button, ButtonLink } from "../components/ui/Button";
 import { DetailSkeleton } from "../components/ui/DetailSkeleton";
@@ -10,6 +11,7 @@ import { useAuth } from "../features/auth/AuthContext";
 import { ProjectDetailHeader } from "../features/projects/components/ProjectDetailHeader";
 import { ProposalForm } from "../features/projects/components/ProposalForm";
 import { ProposalList } from "../features/projects/components/ProposalList";
+import { ReportButton } from "../features/reporting/components/ReportButton";
 import { apiRequest } from "../lib/api";
 import { projectStatus } from "../lib/status";
 
@@ -72,8 +74,10 @@ export function ProjectDetailPage() {
 
   return (
     <div className="space-y-6">
-      <ProjectDetailHeader project={project} />
-
+      <div className="flex justify-between items-start">
+        <ProjectDetailHeader project={project} isClient={isClient} />
+        <ReportButton type="project" id={project.id} variant="ghost" size="sm" />
+      </div>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">

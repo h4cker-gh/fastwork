@@ -30,6 +30,8 @@ model User {
   reviewsReceived      Review[]       @relation("ReviewsReceived")
   messages             Message[]
   notifications        Notification[]
+  reportsReported      Report[] @relation("ReportReporter")
+  reportsResolved      Report[] @relation("ReportResolved")
 }
 
 model Wallet {
@@ -165,4 +167,23 @@ model Notification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt])
+}
+
+model Report {
+  id          String   @id @default(cuid())
+  type        String
+  itemId      String
+  reason      String
+  description String?
+  reporterId  String
+  createdAt   DateTime @default(now())
+  resolvedAt  DateTime?
+  resolvedBy  String?
+
+  reporter User @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  resolved User? @relation("ReportResolved", fields: [resolvedBy], references: [id], onDelete: SetNull)
+
+  @@index([type, itemId])
+  @@index([reporterId])
+  @@index([resolvedAt])
 }

@@ -1,10 +1,11 @@
 import type { ContractListItem } from "@fastwork/shared";
-import { ArrowUpRight, CalendarDays, UserRound } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Link as LinkIcon, UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Avatar } from "../../../components/ui/Avatar";
 import { formatCents, formatDate } from "../../../lib/formatters";
 import { contractStatus } from "../../../lib/status";
 import { StatusPill } from "./StatusPill";
+import { ReportButton } from "../../../features/reporting/components/ReportButton";
 
 type ContractCardProps = {
   contract: ContractListItem;
@@ -28,17 +29,25 @@ export function ContractCard({ contract, currentUserId }: ContractCardProps) {
           </p>
           <h2 className="break-words font-semibold text-foreground">{contract.projectTitle}</h2>
           <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-            <Avatar name={contract.partner.name} src={contract.partner.avatarUrl} size="sm" />
-            <UserRound className="hidden h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">com {contract.partner.name}</span>
+            <Link
+              to={`/perfil/${contract.partner.id}`}
+              className="flex items-center gap-2 hover:text-foreground"
+            >
+              <Avatar name={contract.partner.name} src={contract.partner.avatarUrl} size="sm" />
+              <UserRound className="hidden h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">com {contract.partner.name}</span>
+            </Link>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end">
-          <p className="text-lg font-bold tabular-nums text-primary">
-            {formatCents(contract.amountCents)}
-          </p>
-          <StatusPill label={status.label} className={status.className} />
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <div className="flex flex-col items-end gap-1">
+            <p className="text-lg font-bold tabular-nums text-primary">
+              {formatCents(contract.amountCents)}
+            </p>
+            <StatusPill label={status.label} className={status.className} />
+          </div>
+          <ReportButton type="contract" id={contract.id} variant="ghost" size="sm" />
         </div>
       </div>
 

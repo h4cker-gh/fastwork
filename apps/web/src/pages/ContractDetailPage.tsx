@@ -1,6 +1,7 @@
 import type { ContractDetail } from "@fastwork/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileQuestion } from "lucide-react";
+import { FileQuestion, UserRound } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useParams } from "react-router-dom";
 import { Avatar } from "../components/ui/Avatar";
 import { Button } from "../components/ui/Button";
@@ -10,6 +11,7 @@ import { useAuth } from "../features/auth/AuthContext";
 import { ContractActionPanel } from "../features/contracts/components/ContractActionPanel";
 import { ContractDetailHeader } from "../features/contracts/components/ContractDetailHeader";
 import { ContractReviewSection } from "../features/contracts/components/ContractReviewSection";
+import { ReportButton } from "../features/reporting/components/ReportButton";
 import { apiRequest } from "../lib/api";
 import { formatCents, formatDate } from "../lib/formatters";
 
@@ -111,6 +113,10 @@ export function ContractDetailPage() {
         </div>
 
         <aside className="space-y-4">
+          <div className="flex justify-end">
+            <ReportButton type="contract" id={contract.id} variant="ghost" size="sm" />
+          </div>
+
           <section className="rounded-2xl border border-border bg-card p-5">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Partes
@@ -121,11 +127,14 @@ export function ContractDetailPage() {
                 { role: "Freelancer", person: contract.freelancer },
               ].map(({ role, person }) => (
                 <li key={role} className="flex items-center gap-3">
-                  <Avatar name={person.name} src={person.avatarUrl} size="md" />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">{person.name}</p>
-                    <p className="text-xs text-muted-foreground">{role}</p>
-                  </div>
+                  <Link to={`/perfil/${person.id}`} className="flex items-center gap-3">
+                    <Avatar name={person.name} src={person.avatarUrl} size="md" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-foreground">{person.name}</p>
+                      <p className="text-xs text-muted-foreground">{role}</p>
+                    </div>
+                    <UserRound className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </Link>
                 </li>
               ))}
             </ul>

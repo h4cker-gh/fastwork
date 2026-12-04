@@ -1,18 +1,39 @@
 import type { ProjectDetail } from "@fastwork/shared";
-import { ArrowLeft, CalendarDays, Tag } from "lucide-react";
+import { ArrowLeft, CalendarDays, Tag, Trash2, UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Alert } from "../../../components/ui/Alert";
 import { Avatar } from "../../../components/ui/Avatar";
+import { Button } from "../../../components/ui/Button";
 import { cn } from "../../../lib/cn";
 import { formatCents, formatDate } from "../../../lib/formatters";
 import { projectStatus } from "../../../lib/status";
+import { apiRequest } from "../../../lib/api";
 
 type ProjectDetailHeaderProps = {
   project: ProjectDetail;
+  isClient?: boolean;
+  onDeleted?: () => void;
 };
 
 /** Project identity block used at the top of the detail page. */
-export function ProjectDetailHeader({ project }: ProjectDetailHeaderProps) {
+export function ProjectDetailHeader({ project, isClient, onDeleted }: ProjectDetailHeaderProps) {
   const status = projectStatus(project.status);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  const handleDelete = async () => {
+    await apiRequest(`/projects/${project.id}`, {
+      method: "DELETE",
+    });
+    queryClient.invalidateQueries({ queryKey: ["projects"] });
+    queryClient.invalidateQueries({ queryKey: ["myProjects"] });
+    navigate("/projetos");
+    onDeleted?.();
+  };
 
   return (
     <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
@@ -59,20 +80,61 @@ export function ProjectDetailHeader({ project }: ProjectDetailHeaderProps) {
 
       <div className="mt-5 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <Avatar name={project.client.name} src={project.client.avatarUrl} size="sm" />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-foreground">{project.client.name}</p>
-            <p className="text-xs text-muted-foreground">
-              Publicou em {formatDate(project.createdAt)}
-            </p>
-          </div>
+          <Link to={`/perfil/${project.client.id}`} className="flex items-center gap-3">
+            <Avatar name={project.client.name} src={project.client.avatarUrl} size="md" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-foreground">{project.client.name}</p>
+              <p className="text-xs text-muted-foreground">
+                Publicou em {formatDate(project.createdAt)}
+              </p>
+            </div>
+            <UserRound className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </Link>
         </div>
         {project.freelancer && (
-          <p className="text-sm text-info">
-            Freelancer: <span className="font-medium">{project.freelancer.name}</span>
-          </p>
+          <div className="flex items-center gap-3">
+            <Link to={`/perfil/${project.freelancer.id}`} className="flex items-center gap-2">
+              <Avatar name={project.freelancer.name} src={project.freelancer.avatarUrl} size="sm" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-info">{project.freelancer.name}</p>
+                <p className="text-xs text-muted-foreground">Freelancer</p>
+              </div>
+              <UserRound className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
+          </div>
         )}
       </div>
+
+      {showDeleteConfirm && (
+        <Alert variant="error">
+          <p className="font-medium">Confirmar exclusão</p>
+          <p className="mt-1 text-sm">Tem certeza que deseja deletar este projeto? Esta ação não pode ser desfeita.</p>
+          <div className="mt-3 flex gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setShowDeleteConfirm(false)}>
+              Cancelar
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleDelete}
+            >
+              Deletar projeto
+            </Button>
+          </div>
+        </Alert>
+      )}
+
+      {project.status === "OPEN" && isClient && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-3 text-danger hover:text-danger hover:bg-danger/10"
+          onClick={() => setShowDeleteConfirm(true)}
+        >
+          <Trash2 className="mr-2 h-4 w-4" />
+          Deletar projeto
+        </Button>
+      )}
     </section>
   );
 }

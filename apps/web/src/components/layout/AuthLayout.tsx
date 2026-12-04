@@ -21,12 +21,12 @@ const benefits = [
 /** Two-column shell shared by the login and registration screens. */
 export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProps) {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex min-h-screen bg-background">
       {/* ── Left decorative panel ────────────────────────────────── */}
       <aside
         aria-hidden="true"
         className={cn(
-          "relative hidden h-full min-h-screen overflow-hidden bg-gradient-to-b from-[#0a0f1a] via-[#0d1225] to-[#111b2b] lg:block lg:w-1/2"
+          "relative hidden h-screen overflow-hidden bg-gradient-to-b from-[#0a0f1a] via-[#0d1225] to-[#111b2b] lg:block lg:w-1/2"
         )}
       >
         {/* Grid texture overlay */}
@@ -93,7 +93,7 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
       </aside>
 
       {/* ── Right form panel ─────────────────────────────────────── */}
-      <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background lg:w-1/2">
+      <main className="relative flex w-full items-center justify-center overflow-hidden bg-background lg:h-screen lg:w-1/2">
         {/* Subtle glows */}
         <div
           aria-hidden="true"
@@ -114,7 +114,7 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
         <ThemeToggle className="absolute right-6 top-6 z-20" />
 
         {/* Form container */}
-        <div className="relative z-10 w-full max-w-md px-6 py-12 sm:px-8">
+        <div className="relative z-10 w-full max-w-md px-6 py-12 lg:py-16">
           {/* Mobile logo */}
           <div className="mb-10 lg:hidden">
             <Logo />

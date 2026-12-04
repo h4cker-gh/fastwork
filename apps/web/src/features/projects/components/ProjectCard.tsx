@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { cn } from "../../../lib/cn";
 import { formatCents, formatDate } from "../../../lib/formatters";
 import { projectStatus } from "../../../lib/status";
+import { ReportButton } from "../../../features/reporting/components/ReportButton";
 
 type ProjectCardProps = {
   project: ProjectListItem;
@@ -54,6 +55,10 @@ export function ProjectCard({ project }: ProjectCardProps) {
         <p className="shrink-0 text-right text-base font-semibold tabular-nums text-primary">
           {formatCents(project.budgetCents)}
         </p>
+      </div>
+
+      <div className="mt-4 flex justify-end">
+        <ReportButton type="project" id={project.id} variant="ghost" size="sm" />
       </div>
     </Link>
   );

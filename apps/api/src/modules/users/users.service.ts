@@ -12,6 +12,7 @@ const publicProfileSelect = {
   role: true,
   bio: true,
   avatarUrl: true,
+  email: true,
   skills: true,
   createdAt: true,
 } as const;
@@ -64,13 +65,40 @@ export async function getPublicProfile(userId: string): Promise<PublicProfile | 
     return null;
   }
 
+  // Count completed projects where this user was involved
+  // For clients: count projects they created that are completed (have a contract)
+  // For freelancers: count projects where they have a completed contract
+  const completedProjectsCount = await prisma.project.count({
+    where: {
+      contract: { status: "COMPLETED" },
+      OR: [
+        { clientId: userId },
+        { contract: { freelancerId: userId } },
+      ],
+    },
+  });
+
+  // Calculate total earnings from completed contracts
+  const earningsResult = await prisma.contract.aggregate({
+    where: {
+      freelancerId: userId,
+      status: "COMPLETED",
+    },
+    _sum: {
+      amountCents: true,
+    },
+  });
+
   return {
     id: user.id,
     name: user.name,
     role: user.role as PublicProfile["role"],
     bio: user.bio,
     avatarUrl: user.avatarUrl,
+    email: user.email,
     skills: splitSkills(user.skills),
     createdAt: user.createdAt.toISOString(),
+    completedProjects: completedProjectsCount,
+    totalEarningsCents: earningsResult._sum.amountCents ?? 0,
   };
 }

@@ -38,8 +38,11 @@ export type PublicProfile = {
   role: UserRole;
   bio: string | null;
   avatarUrl: string | null;
+  email: string;
   skills: string[];
   createdAt: string;
+  completedProjects: number;
+  totalEarningsCents: number;
 };
 
 /** Profile of the signed-in user, including private account data. */

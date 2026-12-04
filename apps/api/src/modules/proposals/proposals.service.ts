@@ -277,3 +277,27 @@ export async function rejectProposal(proposalId: string, clientId: string) {
     data: { status: "REJECTED" },
   });
 }
+
+/** Deletes a proposal (freelancer only, before acceptance). */
+export async function deleteProposal(proposalId: string, freelancerId: string) {
+  const proposal = await prisma.proposal.findUnique({
+    where: { id: proposalId },
+    select: { freelancerId: true, status: true },
+  });
+
+  if (!proposal) {
+    throw new AppError(404, "NOT_FOUND", "Proposta não encontrada.");
+  }
+
+  if (proposal.freelancerId !== freelancerId) {
+    throw new AppError(403, "FORBIDDEN", "Apenas o freelancer que criou a proposta pode deletá-la.");
+  }
+
+  if (proposal.status !== "PENDING") {
+    throw new AppError(409, "CONFLICT", "Só é possível deletar propostas pendentes.");
+  }
+
+  await prisma.proposal.delete({
+    where: { id: proposalId },
+  });
+}
