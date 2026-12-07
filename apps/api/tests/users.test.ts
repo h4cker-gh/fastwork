@@ -13,6 +13,8 @@ const app = createApp();
 const validRegistration = {
   name: "Teste da Silva",
   email: "teste@example.com",
+  phone: "(11) 98765-4321",
+  cpf: "529.982.247-25",
   password: "senha-segura",
   passwordConfirmation: "senha-segura",
 };

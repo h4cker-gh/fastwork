@@ -1,6 +1,6 @@
 {
   "name": "fastwork",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Fastwork is a freelance marketplace with protected payments.",
   "engines": {

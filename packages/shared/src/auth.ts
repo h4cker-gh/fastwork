@@ -1,5 +1,6 @@
 // Made by Hexo
 import { z } from "zod";
+import { cpfSchema, phoneSchema } from "./documents";
 
 /** Full name: letters (including accents), numbers and single spaces only. */
 export const NAME_PATTERN = /^[\p{L}\p{N}]+(?: [\p{L}\p{N}]+)*$/u;
@@ -14,6 +15,8 @@ export const registerSchema = z
       .max(80, "O nome deve ter no máximo 80 caracteres.")
       .regex(NAME_PATTERN, NAME_PATTERN_MESSAGE),
     email: z.string().trim().toLowerCase().email("Informe um e-mail válido."),
+    phone: phoneSchema,
+    cpf: cpfSchema,
     password: z
       .string()
       .min(8, "A senha deve ter pelo menos 8 caracteres.")
@@ -74,4 +77,6 @@ export type PublicProfile = {
 /** Profile of the signed-in user, including private account data. */
 export type AuthUser = Omit<PublicProfile, "completedProjects" | "totalEarningsCents"> & {
   email: string;
+  phone: string | null;
+  cpf: string | null;
 };

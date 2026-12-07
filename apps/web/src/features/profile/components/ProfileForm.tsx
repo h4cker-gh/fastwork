@@ -1,5 +1,12 @@
-import { MAX_BIO_LENGTH, updateProfileSchema, type AuthUser } from "@fastwork/shared";
+import {
+  MAX_BIO_LENGTH,
+  formatCpf,
+  formatPhone,
+  updateProfileSchema,
+  type AuthUser,
+} from "@fastwork/shared";
 import { useState, type FormEvent } from "react";
+import { IdCard, Phone } from "lucide-react";
 import { Alert } from "../../../components/ui/Alert";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
@@ -8,7 +15,7 @@ import { ApiError, apiRequest } from "../../../lib/api";
 import { addSkill, parseSkills } from "../skills";
 import { SkillEditor } from "../SkillEditor";
 
-type FieldErrors = Partial<Record<"name" | "bio" | "skills", string>>;
+type FieldErrors = Partial<Record<"name" | "phone" | "cpf" | "bio" | "skills", string>>;
 
 type ProfileFormProps = {
   user: AuthUser;
@@ -18,6 +25,8 @@ type ProfileFormProps = {
 /** Editable profile fields with shared schema validation and API error mapping. */
 export function ProfileForm({ user, updateUser }: ProfileFormProps) {
   const [name, setName] = useState(user.name);
+  const [phone, setPhone] = useState(formatPhone(user.phone ?? ""));
+  const [cpf, setCpf] = useState(formatCpf(user.cpf ?? ""));
   const [bio, setBio] = useState(user.bio ?? "");
   const [skills, setSkills] = useState<string[]>(user.skills);
   const [skillDraft, setSkillDraft] = useState("");
@@ -28,6 +37,8 @@ export function ProfileForm({ user, updateUser }: ProfileFormProps) {
 
   function resetForm() {
     setName(user.name);
+    setPhone(formatPhone(user.phone ?? ""));
+    setCpf(formatCpf(user.cpf ?? ""));
     setBio(user.bio ?? "");
     setSkills(user.skills);
     setSkillDraft("");
@@ -40,7 +51,14 @@ export function ProfileForm({ user, updateUser }: ProfileFormProps) {
     const next: FieldErrors = {};
 
     for (const [field, messages] of Object.entries(error.fields ?? {})) {
-      if (messages?.length && (field === "name" || field === "bio" || field === "skills")) {
+      if (
+        messages?.length &&
+        (field === "name" ||
+          field === "phone" ||
+          field === "cpf" ||
+          field === "bio" ||
+          field === "skills")
+      ) {
         next[field] = messages.join(" ");
       }
     }
@@ -58,7 +76,13 @@ export function ProfileForm({ user, updateUser }: ProfileFormProps) {
       (current, skill) => addSkill(current, skill),
       skills,
     );
-    const parsed = updateProfileSchema.safeParse({ name, bio, skills: pendingSkills });
+    const parsed = updateProfileSchema.safeParse({
+      name,
+      bio,
+      skills: pendingSkills,
+      ...(phone.trim() ? { phone } : {}),
+      ...(cpf.trim() ? { cpf } : {}),
+    });
 
     if (!parsed.success) {
       const next: FieldErrors = {};
@@ -66,7 +90,13 @@ export function ProfileForm({ user, updateUser }: ProfileFormProps) {
       for (const issue of parsed.error.issues) {
         const field = issue.path[0];
 
-        if (field === "name" || field === "bio" || field === "skills") {
+        if (
+          field === "name" ||
+          field === "phone" ||
+          field === "cpf" ||
+          field === "bio" ||
+          field === "skills"
+        ) {
           next[field] ??= issue.message;
         }
       }
@@ -86,6 +116,8 @@ export function ProfileForm({ user, updateUser }: ProfileFormProps) {
 
       updateUser(result.user);
       setName(result.user.name);
+      setPhone(formatPhone(result.user.phone ?? ""));
+      setCpf(formatCpf(result.user.cpf ?? ""));
       setBio(result.user.bio ?? "");
       setSkills(result.user.skills);
       setSkillDraft("");
@@ -115,6 +147,33 @@ export function ProfileForm({ user, updateUser }: ProfileFormProps) {
           maxLength={80}
           autoComplete="name"
           required
+        />
+
+        <Input
+          label="Telefone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="(11) 91234-5678"
+          icon={<Phone aria-hidden="true" />}
+          value={phone}
+          onChange={(event) => setPhone(formatPhone(event.target.value))}
+          error={fieldErrors.phone}
+          maxLength={15}
+          hint="Informe o DDD."
+        />
+
+        <Input
+          label="CPF"
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="000.000.000-00"
+          icon={<IdCard aria-hidden="true" />}
+          value={cpf}
+          onChange={(event) => setCpf(formatCpf(event.target.value))}
+          error={fieldErrors.cpf}
+          maxLength={14}
         />
 
         <Textarea

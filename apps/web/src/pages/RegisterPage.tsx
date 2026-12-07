@@ -1,5 +1,5 @@
 // Made by Hexo
-import { registerSchema } from "@fastwork/shared";
+import { formatCpf, formatPhone, registerSchema } from "@fastwork/shared";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Alert } from "../components/ui/Alert";
@@ -9,11 +9,13 @@ import { AuthLayout } from "../components/layout/AuthLayout";
 import { ApiError } from "../lib/api";
 import { useAuth } from "../features/auth/AuthContext";
 import { showToast } from "../components/ui/Toast";
-import { User, Mail, Lock, ArrowRight } from "lucide-react";
+import { User, Mail, Lock, ArrowRight, Phone, IdCard } from "lucide-react";
 
 type RegisterForm = {
   name: string;
   email: string;
+  phone: string;
+  cpf: string;
   password: string;
   passwordConfirmation: string;
 };
@@ -23,6 +25,8 @@ type FieldErrors = Partial<Record<keyof RegisterForm, string>>;
 const initialForm: RegisterForm = {
   name: "",
   email: "",
+  phone: "",
+  cpf: "",
   password: "",
   passwordConfirmation: "",
 };
@@ -55,6 +59,8 @@ export function RegisterPage() {
       setFieldErrors({
         name: errors.name?.[0],
         email: errors.email?.[0],
+        phone: errors.phone?.[0],
+        cpf: errors.cpf?.[0],
         password: errors.password?.[0],
         passwordConfirmation: errors.passwordConfirmation?.[0],
       });
@@ -119,6 +125,37 @@ export function RegisterPage() {
           value={form.email}
           onChange={(event) => updateField("email", event.target.value)}
           error={fieldErrors.email}
+          required
+        />
+
+        <Input
+          id="phone"
+          label="Telefone"
+          type="tel"
+          autoComplete="tel"
+          inputMode="tel"
+          placeholder="(11) 91234-5678"
+          icon={<Phone aria-hidden="true" />}
+          value={form.phone}
+          onChange={(event) => updateField("phone", formatPhone(event.target.value))}
+          error={fieldErrors.phone}
+          hint="Informe o DDD."
+          maxLength={15}
+          required
+        />
+
+        <Input
+          id="cpf"
+          label="CPF"
+          type="text"
+          autoComplete="off"
+          inputMode="numeric"
+          placeholder="000.000.000-00"
+          icon={<IdCard aria-hidden="true" />}
+          value={form.cpf}
+          onChange={(event) => updateField("cpf", formatCpf(event.target.value))}
+          error={fieldErrors.cpf}
+          maxLength={14}
           required
         />
 

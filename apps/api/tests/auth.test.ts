@@ -9,6 +9,8 @@ const app = createApp();
 const validRegistration = {
   name: "Teste da Silva",
   email: "teste@example.com",
+  phone: "(11) 98765-4321",
+  cpf: "529.982.247-25",
   password: "senha-segura",
   passwordConfirmation: "senha-segura",
 };
@@ -75,12 +77,45 @@ describe("POST /api/auth/register", () => {
     expect(response.body.error.fields).toHaveProperty("name");
   });
 
+  it("rejects an invalid CPF", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({ ...validRegistration, cpf: "111.111.111-11" })
+      .expect(400);
+
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(response.body.error.fields).toHaveProperty("cpf");
+  });
+
+  it("rejects an invalid phone", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({ ...validRegistration, phone: "123" })
+      .expect(400);
+
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(response.body.error.fields).toHaveProperty("phone");
+  });
+
+  it("rejects a duplicate CPF", async () => {
+    await request(app).post("/api/auth/register").send(validRegistration).expect(201);
+
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({ ...validRegistration, email: "outro@example.com" })
+      .expect(409);
+
+    expect(response.body.error.code).toBe("CPF_IN_USE");
+  });
+
   it("returns field errors for invalid data", async () => {
     const response = await request(app)
       .post("/api/auth/register")
       .send({
         name: "A",
         email: "not-an-email",
+        phone: "(11) 98765-4321",
+        cpf: "529.982.247-25",
         password: "123",
         passwordConfirmation: "456",
       })

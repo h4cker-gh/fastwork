@@ -17,6 +17,8 @@ const app = createApp();
 const registration = {
   name: "Ana Souza",
   email: "reset@example.com",
+  phone: "(11) 98765-4321",
+  cpf: "529.982.247-25",
   password: "senha-antiga",
   passwordConfirmation: "senha-antiga",
 };

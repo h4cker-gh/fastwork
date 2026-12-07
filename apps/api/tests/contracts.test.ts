@@ -4,10 +4,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { MAX_MONEY_CENTS } from "@fastwork/shared";
 import { createApp } from "../src/app";
 import { prisma } from "../src/db/prisma";
+import { TEST_PHONE, makeCpf } from "./fixtures.js";
 
 const app = createApp();
 
 const PASSWORD = "senha-segura";
+let cpfSeed = 1000;
 
 async function resetDatabase() {
   await prisma.review.deleteMany();
@@ -22,9 +24,17 @@ async function resetDatabase() {
 
 async function registerUser(name: string, email: string) {
   const agent = request.agent(app);
+  cpfSeed += 1;
   const response = await agent
     .post("/api/auth/register")
-    .send({ name, email, password: PASSWORD, passwordConfirmation: PASSWORD })
+    .send({
+      name,
+      email,
+      phone: TEST_PHONE,
+      cpf: makeCpf(cpfSeed),
+      password: PASSWORD,
+      passwordConfirmation: PASSWORD,
+    })
     .expect(201);
 
   return { agent, user: response.body.user as { id: string } };

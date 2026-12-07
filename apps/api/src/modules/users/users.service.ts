@@ -27,6 +27,14 @@ export async function updateProfile(
 ): Promise<AuthUser> {
   const data: Prisma.UserUpdateInput = { name: input.name };
 
+  if (input.phone !== undefined) {
+    data.phone = input.phone;
+  }
+
+  if (input.cpf !== undefined) {
+    data.cpf = input.cpf;
+  }
+
   if (input.bio !== undefined) {
     const bio = input.bio.trim();
     data.bio = bio.length > 0 ? bio : null;

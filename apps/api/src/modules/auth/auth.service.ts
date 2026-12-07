@@ -18,6 +18,8 @@ type UserProfile = {
   id: string;
   name: string;
   email: string;
+  phone: string | null;
+  cpf: string | null;
   role: string;
   bio: string | null;
   avatarUrl: string | null;
@@ -29,6 +31,8 @@ export const publicUserSelect = {
   id: true,
   name: true,
   email: true,
+  phone: true,
+  cpf: true,
   role: true,
   bio: true,
   avatarUrl: true,
@@ -42,6 +46,8 @@ export function toAuthUser(user: UserProfile): AuthUser {
     id: user.id,
     name: user.name,
     email: user.email,
+    phone: user.phone,
+    cpf: user.cpf,
     role: user.role as AuthUser["role"],
     bio: user.bio,
     avatarUrl: user.avatarUrl,
@@ -59,12 +65,23 @@ export async function registerUser(input: RegisterInput): Promise<AuthUser> {
     throw new AppError(409, "EMAIL_IN_USE", "Este e-mail já está cadastrado.");
   }
 
+  const existingCpf = await prisma.user.findUnique({
+    where: { cpf: input.cpf },
+    select: { id: true },
+  });
+
+  if (existingCpf) {
+    throw new AppError(409, "CPF_IN_USE", "Este CPF já está cadastrado.");
+  }
+
   const passwordHash = await hashPassword(input.password);
 
   const user = await prisma.user.create({
     data: {
       name: input.name,
       email,
+      phone: input.phone,
+      cpf: input.cpf,
       passwordHash,
       wallet: { create: {} },
     },

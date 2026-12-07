@@ -1,5 +1,6 @@
 // Made by Hexo
 export * from "./limits";
+export * from "./documents";
 export * from "./auth";
 export * from "./profile";
 export * from "./project";
