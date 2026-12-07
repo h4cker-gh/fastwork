@@ -15,6 +15,10 @@ import {
   Briefcase,
   TrendingUp,
   Database,
+  FileJson,
+  MessageCircle,
+  Award,
+  ChevronDown,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -27,34 +31,73 @@ import { useAuth } from "../../features/auth/AuthContext";
 import { useNotifications } from "../../features/notifications/useNotifications";
 import { NotificationWatcher } from "../../features/notifications/NotificationWatcher";
 import { ContentContainer } from "./ContentContainer";
-import { Button } from "../ui/Button";
+import { Button, ButtonLink } from "../ui/Button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "../ui/DropdownMenu";
 
-type NavItem = {
-  to: string;
+// Navigation groups for better organization
+interface NavGroup {
+  id: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  section: "dashboard" | "projects" | "freelance" | "account";
-};
+  items: { to: string; label: string; icon?: React.ComponentType<{ className?: string }> }[];
+}
 
-const CLIENT_NAV_ITEMS: NavItem[] = [
-  { to: "/painel", label: "Painel", icon: Home, section: "dashboard" },
-  { to: "/projetos", label: "Projetos", icon: FolderPlus, section: "projects" },
-  { to: "/notificacoes", label: "Notificações", icon: Bell, section: "dashboard" },
-  { to: "/carteira", label: "Carteira", icon: Wallet, section: "account" },
-  { to: "/pix", label: "PIX", icon: Wallet, section: "account" },
+const NAV_GROUPS: NavGroup[] = [
+  {
+    id: "dashboard",
+    label: "Dashboard",
+    icon: Home,
+    items: [
+      { to: "/painel", label: "Painel", icon: Home },
+      { to: "/notificacoes", label: "Notificações", icon: Bell },
+    ],
+  },
+  {
+    id: "projects",
+    label: "Projetos",
+    icon: Briefcase,
+    items: [
+      { to: "/projetos", label: "Browse Projetos", icon: FolderPlus },
+      { to: "/projetos/novo", label: "Novo Projeto", icon: FolderPlus },
+      { to: "/contratos", label: "Meus Contratos", icon: FileCheck },
+    ],
+  },
+  {
+    id: "freelance",
+    label: "Freelance",
+    icon: TrendingUp,
+    items: [
+      { to: "/propostas", label: "Minhas Propostas", icon: TrendingUp },
+    ],
+  },
+  {
+    id: "finance",
+    label: "Financeiro",
+    icon: Wallet,
+    items: [
+      { to: "/carteira", label: "Carteira", icon: Wallet },
+      { to: "/pix", label: "PIX", icon: Wallet },
+      { to: "/contratos", label: "Contratos", icon: FileJson },
+    ],
+  },
+  {
+    id: "content",
+    label: "Conteúdo",
+    icon: FileText,
+    items: [
+      { to: "/perfil", label: "Meu Perfil", icon: User },
+      { to: "/mensagens", label: "Mensagens", icon: MessageCircle },
+      { to: "/avaliacoes", label: "Avaliações", icon: Award },
+    ],
+  },
 ];
-
-const FREELANCER_NAV_ITEMS: NavItem[] = [
-  { to: "/painel", label: "Painel", icon: Home, section: "dashboard" },
-  { to: "/projetos", label: "Projetos", icon: Briefcase, section: "projects" },
-  { to: "/propostas", label: "Minhas Propostas", icon: TrendingUp, section: "freelance" },
-  { to: "/notificacoes", label: "Notificações", icon: Bell, section: "dashboard" },
-  { to: "/carteira", label: "Carteira", icon: Wallet, section: "account" },
-  { to: "/pix", label: "PIX", icon: Wallet, section: "account" },
-];
-
-const NAV_ITEMS = (userRole: string) =>
-  userRole === "client" ? CLIENT_NAV_ITEMS : FREELANCER_NAV_ITEMS;
 
 /** Small unread-count badge shown beside the notifications entry. */
 function NotificationBadge({ count }: { count: number }) {
@@ -66,12 +109,14 @@ function NotificationBadge({ count }: { count: number }) {
   );
 }
 
-const navLinkClasses = ({ isActive }: { isActive: boolean }) =>
-  cn(
-    "relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150 ease-out",
-    "text-muted-foreground hover:text-foreground hover:bg-amber-500/5 dark:hover:bg-amber-500/10",
-    isActive && "bg-gradient-to-r from-amber-500/10 to-amber-600/10 text-amber-600 dark:text-amber-500"
-  );
+// Active link classes for navigation
+const activeLinkClasses = "bg-gradient-to-r from-amber-500/10 to-amber-600/10 text-amber-600 dark:text-amber-500";
+
+// Inactive link classes for navigation
+const inactiveLinkClasses = "text-muted-foreground hover:text-foreground hover:bg-amber-500/5 dark:hover:bg-amber-500/10";
+
+// Nav item base classes
+const navItemBaseClasses = "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150 ease-out";
 
 /** Icon button linking to /carteira (wallet). */
 function WalletLink() {
@@ -178,28 +223,67 @@ export function AppLayout() {
               <Logo to="/painel" label="Ir para o painel" className="shrink-0" />
 
               <nav aria-label="Navegação principal" className="hidden xl:block">
-                <ul className="flex items-center gap-1">
-                  {NAV_ITEMS(user?.role ?? "freelancer").map((item) => (
-                    <li key={item.to}>
-                      <NavLink to={item.to} end={item.to === "/painel"} className={navLinkClasses}>
-                        {({ isActive }) => (
-                          <>
-                            <item.icon
+                <ul className="flex items-center gap-2">
+                  {NAV_GROUPS.map((group) => {
+                    // Determine active state based on current path
+                    const isActive = group.items.some(item => 
+                      location.pathname === item.to || 
+                      (item.to !== "/painel" && location.pathname.startsWith(item.to))
+                    );
+                    
+                    return (
+                      <li key={group.id}>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button
                               className={cn(
-                                "h-4 w-4 transition-colors",
-                                isActive ? "text-amber-600 dark:text-amber-500" : "text-muted-foreground hover:text-foreground",
+                                navItemBaseClasses,
+                                isActive ? activeLinkClasses : inactiveLinkClasses,
+                                "hover:bg-amber-500/5 dark:hover:bg-amber-500/10"
                               )}
-                              aria-hidden="true"
-                            />
-                            <span className={cn("transition-colors", isActive && "text-amber-600 dark:text-amber-500")}>{item.label}</span>
-                            {item.to === "/notificacoes" && unreadCount > 0 && (
-                              <NotificationBadge count={unreadCount} />
-                            )}
-                          </>
-                        )}
-                      </NavLink>
-                    </li>
-                  ))}
+                            >
+                              <group.icon
+                                className={cn(
+                                  "h-4 w-4",
+                                  isActive ? "text-amber-600 dark:text-amber-500" : "text-muted-foreground"
+                                )}
+                                aria-hidden="true"
+                              />
+                              <span className={isActive ? "text-amber-600 dark:text-amber-500" : ""}>{group.label}</span>
+                              <ChevronDown className={cn("h-3 w-3 transition-transform", isActive ? "text-amber-600 dark:text-amber-500" : "")} />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start" className="w-48">
+                            {group.items.map((item) => {
+                              const itemIsActive = location.pathname === item.to;
+                              return (
+                                <DropdownMenuItem key={item.to} asChild>
+                                  <Link
+                                    to={item.to}
+                                    className={cn(
+                                      "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                                      itemIsActive 
+                                        ? "bg-amber-500/10 text-amber-600 dark:text-amber-500" 
+                                        : "text-muted-foreground hover:bg-amber-500/5 dark:hover:bg-amber-500/10 hover:text-foreground"
+                                    )}
+                                    onClick={() => setMenuOpen(false)}
+                                  >
+                                    {item.icon && (
+                                      <item.icon className="h-4 w-4" aria-hidden="true" />
+                                    )}
+                                    <span className="flex-1">{item.label}</span>
+                                    {item.to === "/notificacoes" && unreadCount > 0 && (
+                                      <NotificationBadge count={unreadCount} />
+                                    )}
+                                  </Link>
+                                </DropdownMenuItem>
+                              );
+                            })}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </li>
+                    );
+                  })}
                 </ul>
               </nav>
             </div>
@@ -264,35 +348,77 @@ export function AppLayout() {
             <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-border bg-background/95 xl:hidden">
               <ContentContainer className="pb-4 pt-2">
                 <nav aria-label="Navegação principal">
-                  <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                    {NAV_ITEMS(user?.role ?? "freelancer").map((item) => (
-                      <li key={item.to}>
-                        <NavLink
-                          to={item.to}
-                          end={item.to === "/painel"}
-                          className={({ isActive }) =>
-                            cn(
-                              "flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-medium transition-colors",
-                              "text-muted-foreground hover:bg-amber-500/5 dark:hover:bg-amber-500/10",
-                              isActive && "bg-amber-500/10 text-amber-600 dark:text-amber-500",
-                            )
-                          }
-                        >
-                          <item.icon className="h-4 w-4" aria-hidden="true" />
-                          <span className="flex-1">{item.label}</span>
-                          {item.to === "/notificacoes" && unreadCount > 0 && (
-                            <NotificationBadge count={unreadCount} />
-                          )}
-                        </NavLink>
-                      </li>
-                    ))}
+                  <ul className="grid grid-cols-1 gap-2">
+                    {NAV_GROUPS.map((group) => {
+                      const isActive = group.items.some(item => 
+                        location.pathname === item.to || 
+                        (item.to !== "/painel" && location.pathname.startsWith(item.to))
+                      );
+                      
+                      return (
+                        <li key={group.id}>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button
+                                className={cn(
+                                  "flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition-colors",
+                                  isActive ? activeLinkClasses : "text-muted-foreground hover:bg-amber-500/5 dark:hover:bg-amber-500/10",
+                                )}
+                              >
+                                <div className="flex items-center gap-2.5">
+                                  <group.icon
+                                    className={cn(
+                                      "h-4 w-4",
+                                      isActive ? "text-amber-600 dark:text-amber-500" : "text-muted-foreground"
+                                    )}
+                                    aria-hidden="true"
+                                  />
+                                  <span className={isActive ? "text-amber-600 dark:text-amber-500" : ""}>{group.label}</span>
+                                </div>
+                                <ChevronDown className={cn("h-4 w-4 transition-transform", isActive ? "text-amber-600 dark:text-amber-500" : "")} />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start" className="w-full">
+                              {group.items.map((item) => {
+                                const itemIsActive = location.pathname === item.to;
+                                return (
+                                  <DropdownMenuItem key={item.to} asChild>
+                                    <Link
+                                      to={item.to}
+                                      className={cn(
+                                        "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                                        itemIsActive 
+                                          ? "bg-amber-500/10 text-amber-600 dark:text-amber-500" 
+                                          : "text-muted-foreground hover:bg-amber-500/5 dark:hover:bg-amber-500/10 hover:text-foreground"
+                                      )}
+                                      onClick={() => {
+                                        setMenuOpen(false);
+                                        setAvatarMenuOpen(false);
+                                      }}
+                                    >
+                                      {item.icon && (
+                                        <item.icon className="h-4 w-4" aria-hidden="true" />
+                                      )}
+                                      <span className="flex-1">{item.label}</span>
+                                      {item.to === "/notificacoes" && unreadCount > 0 && (
+                                        <NotificationBadge count={unreadCount} />
+                                      )}
+                                    </Link>
+                                  </DropdownMenuItem>
+                                );
+                              })}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </li>
+                      );
+                    })}
                     {user?.role === "ADMIN" && (
-                      <li className="sm:col-span-2">
+                      <li className="col-span-1">
                         <NavLink
                           to="/admin"
                           className={({ isActive }) =>
                             cn(
-                              "flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-medium transition-colors",
+                              "flex w-full items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-medium transition-colors",
                               "text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20",
                               isActive && "bg-amber-50 dark:bg-amber-900/20",
                             )
