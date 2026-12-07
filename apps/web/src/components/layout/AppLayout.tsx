@@ -68,9 +68,9 @@ function NotificationBadge({ count }: { count: number }) {
 
 const navLinkClasses = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
-    "text-muted-foreground hover:text-foreground hover:bg-gradient-to-r hover:from-amber-500/10 hover:to-amber-600/10",
-    isActive && "bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-lg shadow-amber-500/20"
+    "relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150 ease-out",
+    "text-muted-foreground hover:text-foreground hover:bg-amber-500/5 dark:hover:bg-amber-500/10",
+    isActive && "bg-gradient-to-r from-amber-500/10 to-amber-600/10 text-amber-600 dark:text-amber-500"
   );
 
 /** Icon button linking to /carteira (wallet). */
@@ -186,20 +186,14 @@ export function AppLayout() {
                           <>
                             <item.icon
                               className={cn(
-                                "h-4 w-4",
-                                isActive ? "text-foreground" : "text-muted-foreground",
+                                "h-4 w-4 transition-colors",
+                                isActive ? "text-amber-600 dark:text-amber-500" : "text-muted-foreground hover:text-foreground",
                               )}
                               aria-hidden="true"
                             />
-                            <span>{item.label}</span>
+                            <span className={cn("transition-colors", isActive && "text-amber-600 dark:text-amber-500")}>{item.label}</span>
                             {item.to === "/notificacoes" && unreadCount > 0 && (
                               <NotificationBadge count={unreadCount} />
-                            )}
-                            {isActive && (
-                              <span
-                                aria-hidden="true"
-                                className="absolute -bottom-0 left-2.5 right-2.5 h-0.5 rounded-full bg-primary"
-                              />
                             )}
                           </>
                         )}
@@ -279,8 +273,8 @@ export function AppLayout() {
                           className={({ isActive }) =>
                             cn(
                               "flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-medium transition-colors",
-                              "text-muted-foreground hover:bg-surface hover:text-foreground",
-                              isActive && "bg-surface text-foreground",
+                              "text-muted-foreground hover:bg-amber-500/5 dark:hover:bg-amber-500/10",
+                              isActive && "bg-amber-500/10 text-amber-600 dark:text-amber-500",
                             )
                           }
                         >
