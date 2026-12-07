@@ -8,6 +8,7 @@ export default defineConfig({
   server: {
     host: true,
     port: 5174,
+    allowedHosts: ["monument-nest-childlike.ngrok-free.dev"],
     proxy: {
       "/api": {
         target: "http://localhost:3333",
@@ -15,7 +16,7 @@ export default defineConfig({
       },
     },
     headers: {
-      "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' http://localhost:3333 https://fonts.googleapis.com https://fonts.gstatic.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self';",
+      "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' http://localhost:3333 https://fonts.googleapis.com https://fonts.gstatic.com https://monument-nest-childlike.ngrok-free.dev; frame-ancestors 'self'; base-uri 'self'; form-action 'self';",
     },
   },
 });
