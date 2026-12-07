@@ -167,7 +167,10 @@ export function ProposalList({
               </div>
             </div>
 
-            <p className="mt-4 whitespace-pre-line break-words text-sm leading-6 text-muted-foreground">
+            <p 
+              className="mt-4 whitespace-pre-line break-words text-sm leading-6 text-muted-foreground"
+              title={proposal.message}
+            >
               {proposal.message}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">

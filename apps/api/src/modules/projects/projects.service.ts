@@ -8,6 +8,7 @@ import type {
   ProjectDetail,
 } from "@fastwork/shared";
 import { AppError } from "../../lib/errors";
+import { getBalance } from "../wallet/wallet.service";
 
 const projectListItemSelect = {
   id: true,
@@ -62,11 +63,23 @@ function toDetail(project: any): ProjectDetail {
   return base;
 }
 
-/** Creates a project for the given client. */
+/** Creates a project for the given client (with wallet balance validation). */
 export async function createProject(
   clientId: string,
   input: CreateProjectInput,
 ): Promise<ProjectDetail> {
+  // Validate wallet balance before creating project
+  const wallet = await getBalance(clientId);
+  
+  if (wallet.balanceCents < input.budgetCents) {
+    throw new AppError(
+      400,
+      "INSUFFICIENT_FUNDS",
+      "Saldo insuficiente na carteira para publicar este projeto. Saldo necessário: " + 
+        new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(input.budgetCents / 100),
+    );
+  }
+
   const project = await prisma.project.create({
     data: {
       clientId,

@@ -20,6 +20,21 @@ export const authRateLimiter = rateLimit({
   },
 });
 
+/** Rate limiter for password reset endpoints (separate from general auth to avoid lockouts). */
+export const passwordResetRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: env.PASSWORD_RESET_RATE_LIMIT_MAX ?? 3, // 3 reset attempts per hour
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipInTests,
+  message: {
+    error: {
+      code: "RATE_LIMITED",
+      message: "Muitas tentativas de recuperação de senha. Tente novamente em 1 hora.",
+    },
+  },
+});
+
 /** Rate limiter for general API endpoints. */
 export const apiRateLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour

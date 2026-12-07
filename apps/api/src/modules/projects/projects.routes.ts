@@ -15,6 +15,7 @@ import {
   updateProjectStatus,
 } from "./projects.service";
 import { listCategories } from "../categories/categories.service";
+import { getBalance } from "../wallet/wallet.service";
 import { AppError } from "../../lib/errors";
 import { requireAuth } from "../../middleware/auth";
 
@@ -43,8 +44,24 @@ projectsRouter.get("/:id", async (request, response) => {
 
 projectsRouter.post("/", requireAuth, async (request, response) => {
   const input = createProjectSchema.parse(request.body);
-  const project = await createProject(request.userId!, input);
-  response.status(201).json({ project });
+  
+  try {
+    const project = await createProject(request.userId!, input);
+    response.status(201).json({ project });
+  } catch (error) {
+    if (error instanceof AppError && error.code === "INSUFFICIENT_FUNDS") {
+      // Include wallet balance in response for frontend validation
+      const wallet = await getBalance(request.userId!);
+      response.status(400).json({
+        error: "SALDO_INSUFICIENTE",
+        message: error.message,
+        requiredCents: input.budgetCents,
+        walletBalanceCents: wallet.balanceCents,
+      });
+    } else {
+      throw error;
+    }
+  }
 });
 
 projectsRouter.patch("/:id", requireAuth, async (request, response) => {

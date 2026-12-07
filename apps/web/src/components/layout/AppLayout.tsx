@@ -11,6 +11,9 @@ import {
   User,
   Wallet,
   X,
+  Home,
+  Briefcase,
+  TrendingUp,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -23,24 +26,32 @@ import { useAuth } from "../../features/auth/AuthContext";
 import { useNotifications } from "../../features/notifications/useNotifications";
 import { NotificationWatcher } from "../../features/notifications/NotificationWatcher";
 import { ContentContainer } from "./ContentContainer";
+import { Button } from "../ui/Button";
 
 type NavItem = {
   to: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  section: "dashboard" | "projects" | "freelance" | "account";
 };
 
-const NAV_ITEMS: NavItem[] = [
-  { to: "/painel", label: "Painel", icon: FolderPlus },
-  { to: "/notificacoes", label: "Notificações", icon: Bell },
-  { to: "/projetos", label: "Projetos", icon: FolderPlus },
-  { to: "/propostas", label: "Propostas", icon: FileText },
-  { to: "/contratos", label: "Contratos", icon: FileCheck },
-  { to: "/mensagens", label: "Mensagens", icon: MessageSquare },
-  { to: "/carteira", label: "Carteira", icon: Wallet },
-  { to: "/avaliacoes", label: "Avaliações", icon: Star },
-  { to: "/perfil", label: "Perfil", icon: User },
+const CLIENT_NAV_ITEMS: NavItem[] = [
+  { to: "/painel", label: "Painel", icon: Home, section: "dashboard" },
+  { to: "/projetos", label: "Projetos", icon: FolderPlus, section: "projects" },
+  { to: "/notificacoes", label: "Notificações", icon: Bell, section: "dashboard" },
+  { to: "/carteira", label: "Carteira", icon: Wallet, section: "account" },
 ];
+
+const FREELANCER_NAV_ITEMS: NavItem[] = [
+  { to: "/painel", label: "Painel", icon: Home, section: "dashboard" },
+  { to: "/projetos", label: "Projetos", icon: Briefcase, section: "projects" },
+  { to: "/propostas", label: "Minhas Propostas", icon: TrendingUp, section: "freelance" },
+  { to: "/notificacoes", label: "Notificações", icon: Bell, section: "dashboard" },
+  { to: "/carteira", label: "Carteira", icon: Wallet, section: "account" },
+];
+
+const NAV_ITEMS = (userRole: string) =>
+  userRole === "client" ? CLIENT_NAV_ITEMS : FREELANCER_NAV_ITEMS;
 
 /** Small unread-count badge shown beside the notifications entry. */
 function NotificationBadge({ count }: { count: number }) {
@@ -54,9 +65,9 @@ function NotificationBadge({ count }: { count: number }) {
 
 const navLinkClasses = ({ isActive }: { isActive: boolean }) =>
   cn(
-    "relative flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors 2xl:px-3",
-    "text-muted-foreground hover:text-foreground",
-    isActive && "text-foreground",
+    "relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
+    "text-muted-foreground hover:text-foreground hover:bg-primary/5",
+    isActive && "bg-primary text-primary-foreground shadow-sm"
   );
 
 /** Icon button linking to /carteira (wallet). */
@@ -152,14 +163,14 @@ export function AppLayout() {
 
               <nav aria-label="Navegação principal" className="hidden xl:block">
                 <ul className="flex items-center gap-1">
-                  {NAV_ITEMS.map((item) => (
+                  {NAV_ITEMS(user?.role ?? "freelancer").map((item) => (
                     <li key={item.to}>
                       <NavLink to={item.to} end={item.to === "/painel"} className={navLinkClasses}>
                         {({ isActive }) => (
                           <>
                             <item.icon
                               className={cn(
-                                "hidden h-4 w-4 2xl:block",
+                                "h-4 w-4",
                                 isActive ? "text-foreground" : "text-muted-foreground",
                               )}
                               aria-hidden="true"
@@ -183,9 +194,19 @@ export function AppLayout() {
               </nav>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-3">
               <ThemeToggle />
               <WalletLink />
+              
+              {/* Publicar Projeto Button (Client only) -暂时禁用，等待角色类型对齐 */}
+              {/* 
+              {user?.role === "client" && (
+                <ButtonLink to="/projetos/novo" size="sm" className="hidden sm:flex gap-2">
+                  <FolderPlus className="h-4 w-4" />
+                  Publicar
+                </ButtonLink>
+              )}
+              */}
 
               <div className="relative">
                 <button
@@ -196,7 +217,7 @@ export function AppLayout() {
                   }}
                   aria-label="Menu do usuário"
                   aria-expanded={avatarMenuOpen}
-                  className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-transform hover:scale-105"
                 >
                   <Avatar name={user?.name ?? "Fastwork"} src={user?.avatarUrl} size="sm" />
                 </button>
@@ -234,7 +255,7 @@ export function AppLayout() {
               <ContentContainer className="pb-4 pt-2">
                 <nav aria-label="Navegação principal">
                   <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                    {NAV_ITEMS.map((item) => (
+                    {NAV_ITEMS(user?.role ?? "freelancer").map((item) => (
                       <li key={item.to}>
                         <NavLink
                           to={item.to}

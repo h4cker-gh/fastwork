@@ -12,7 +12,7 @@ import {
   sessionCookieOptions,
 } from "../../lib/jwt";
 import { requireAuth } from "../../middleware/auth";
-import { authRateLimiter } from "../../middleware/rate-limiter";
+import { authRateLimiter, passwordResetRateLimiter } from "../../middleware/rate-limiter";
 import {
   authenticateUser,
   getUserById,
