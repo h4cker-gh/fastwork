@@ -102,97 +102,121 @@ export function RegisterPage() {
       }
     >
       <form className="space-y-5" onSubmit={handleSubmit} noValidate>
-        <Input
-          id="name"
-          label="Nome completo"
-          type="text"
-          autoComplete="name"
-          placeholder="Seu nome"
-          icon={<User aria-hidden="true" />}
-          value={form.name}
-          onChange={(event) => updateField("name", event.target.value)}
-          error={fieldErrors.name}
-          required
-        />
+        {/* Name Field */}
+        <div className="space-y-2">
+          <Input
+            id="name"
+            label="Nome completo"
+            type="text"
+            autoComplete="name"
+            placeholder="Seu nome"
+            icon={<User aria-hidden="true" />}
+            value={form.name}
+            onChange={(event) => updateField("name", event.target.value)}
+            error={fieldErrors.name}
+            required
+          />
+        </div>
 
-        <Input
-          id="register-email"
-          label="E-mail"
-          type="email"
-          autoComplete="email"
-          placeholder="voce@exemplo.com"
-          icon={<Mail aria-hidden="true" />}
-          value={form.email}
-          onChange={(event) => updateField("email", event.target.value)}
-          error={fieldErrors.email}
-          required
-        />
+        {/* Email Field */}
+        <div className="space-y-2">
+          <Input
+            id="register-email"
+            label="E-mail"
+            type="email"
+            autoComplete="email"
+            placeholder="voce@exemplo.com"
+            icon={<Mail aria-hidden="true" />}
+            value={form.email}
+            onChange={(event) => updateField("email", event.target.value)}
+            error={fieldErrors.email}
+            required
+          />
+        </div>
 
-        <Input
-          id="phone"
-          label="Telefone"
-          type="tel"
-          autoComplete="tel"
-          inputMode="tel"
-          placeholder="(11) 91234-5678"
-          icon={<Phone aria-hidden="true" />}
-          value={form.phone}
-          onChange={(event) => updateField("phone", formatPhone(event.target.value))}
-          error={fieldErrors.phone}
-          hint="Informe o DDD."
-          maxLength={15}
-          required
-        />
+        {/* Phone Field */}
+        <div className="space-y-2">
+          <Input
+            id="phone"
+            label="Telefone"
+            type="tel"
+            autoComplete="tel"
+            inputMode="tel"
+            placeholder="(11) 91234-5678"
+            icon={<Phone aria-hidden="true" />}
+            value={form.phone}
+            onChange={(event) => updateField("phone", formatPhone(event.target.value))}
+            error={fieldErrors.phone}
+            hint="Informe o DDD."
+            maxLength={15}
+            required
+          />
+        </div>
 
-        <Input
-          id="cpf"
-          label="CPF"
-          type="text"
-          autoComplete="off"
-          inputMode="numeric"
-          placeholder="000.000.000-00"
-          icon={<IdCard aria-hidden="true" />}
-          value={form.cpf}
-          onChange={(event) => updateField("cpf", formatCpf(event.target.value))}
-          error={fieldErrors.cpf}
-          maxLength={14}
-          required
-        />
+        {/* CPF Field */}
+        <div className="space-y-2">
+          <Input
+            id="cpf"
+            label="CPF"
+            type="text"
+            autoComplete="off"
+            inputMode="numeric"
+            placeholder="000.000.000-00"
+            icon={<IdCard aria-hidden="true" />}
+            value={form.cpf}
+            onChange={(event) => updateField("cpf", formatCpf(event.target.value))}
+            error={fieldErrors.cpf}
+            maxLength={14}
+            required
+          />
+        </div>
 
-        <Input
-          id="password"
-          label="Senha"
-          type="password"
-          autoComplete="new-password"
-          placeholder="Crie uma senha"
-          icon={<Lock aria-hidden="true" />}
-          value={form.password}
-          onChange={(event) => updateField("password", event.target.value)}
-          error={fieldErrors.password}
-          hint="Use pelo menos 8 caracteres."
-          required
-          showPasswordToggle
-        />
+        {/* Password Field */}
+        <div className="space-y-2">
+          <Input
+            id="password"
+            label="Senha"
+            type="password"
+            autoComplete="new-password"
+            placeholder="••••••••"
+            icon={<Lock aria-hidden="true" />}
+            value={form.password}
+            onChange={(event) => updateField("password", event.target.value)}
+            error={fieldErrors.password}
+            hint="Use pelo menos 8 caracteres."
+            required
+            showPasswordToggle
+          />
+        </div>
 
-        <Input
-          id="passwordConfirmation"
-          label="Confirmar senha"
-          type="password"
-          autoComplete="new-password"
-          placeholder="Repita a senha"
-          icon={<Lock aria-hidden="true" />}
-          value={form.passwordConfirmation}
-          onChange={(event) => updateField("passwordConfirmation", event.target.value)}
-          error={fieldErrors.passwordConfirmation}
-          required
-          showPasswordToggle
-        />
+        {/* Password Confirmation Field */}
+        <div className="space-y-2">
+          <Input
+            id="passwordConfirmation"
+            label="Confirmar senha"
+            type="password"
+            autoComplete="new-password"
+            placeholder="••••••••"
+            icon={<Lock aria-hidden="true" />}
+            value={form.passwordConfirmation}
+            onChange={(event) => updateField("passwordConfirmation", event.target.value)}
+            error={fieldErrors.passwordConfirmation}
+            required
+            showPasswordToggle
+          />
+        </div>
 
-        {formError && <Alert>{formError}</Alert>}
+        {/* Form error message */}
+        {formError && <Alert variant="error">{formError}</Alert>}
 
-        <Button type="submit" className="w-full" isLoading={isSubmitting}>
+        {/* Submit Button */}
+        <Button
+          type="submit"
+          className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700"
+          isLoading={isSubmitting}
+        >
           Criar conta
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4 ml-2" aria-hidden="true" />
         </Button>
       </form>
     </AuthLayout>

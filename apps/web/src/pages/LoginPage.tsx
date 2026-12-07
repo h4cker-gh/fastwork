@@ -73,50 +73,69 @@ export function LoginPage() {
         </p>
       }
     >
-      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
-        <Input
-          id="email"
-          label="E-mail"
-          type="email"
-          autoComplete="email"
-          placeholder="voce@exemplo.com"
-          icon={<Mail aria-hidden="true" />}
-          value={form.email}
-          onChange={(event) =>
-            setForm((current) => ({ ...current, email: event.target.value }))
-          }
-          required
-        />
+      <form className="space-y-6" onSubmit={handleSubmit} noValidate>
+        {/* E-mail Field */}
+        <div className="space-y-2">
+          <Input
+            id="email"
+            label="E-mail"
+            type="email"
+            autoComplete="email"
+            placeholder="voce@exemplo.com"
+            icon={<Mail aria-hidden="true" />}
+            value={form.email}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, email: event.target.value }))
+            }
+            required
+          />
+          {errorMessage && (
+            <p className="text-xs text-destructive">{errorMessage}</p>
+          )}
+        </div>
 
-        <Input
-          id="password"
-          label="Senha"
-          type="password"
-          autoComplete="current-password"
-          placeholder="Sua senha"
-          icon={<Lock aria-hidden="true" />}
-          value={form.password}
-          onChange={(event) =>
-            setForm((current) => ({ ...current, password: event.target.value }))
-          }
-          required
-          showPasswordToggle
-        />
+        {/* Password Field */}
+        <div className="space-y-2">
+          <Input
+            id="password"
+            label="Senha"
+            type="password"
+            autoComplete="current-password"
+            placeholder="••••••••"
+            icon={<Lock aria-hidden="true" />}
+            value={form.password}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, password: event.target.value }))
+            }
+            required
+            showPasswordToggle
+          />
+          {errorMessage && (
+            <p className="text-xs text-destructive">{errorMessage}</p>
+          )}
+        </div>
 
-        <div className="-mt-2 text-right">
+        {/* Forgot password link */}
+        <div className="text-right">
           <Link
             to="/recuperar-senha"
-            className="text-sm font-medium text-primary transition-colors hover:text-primary/90"
+            className="text-sm font-medium text-primary hover:text-primary/90 transition-colors block"
           >
             Esqueci minha senha
           </Link>
         </div>
 
-        {errorMessage && <Alert>{errorMessage}</Alert>}
+        {/* Global error message */}
+        {errorMessage && <Alert variant="error">{errorMessage}</Alert>}
 
-        <Button type="submit" className="w-full" isLoading={isSubmitting}>
+        {/* Submit Button */}
+        <Button
+          type="submit"
+          className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700"
+          isLoading={isSubmitting}
+        >
           Entrar
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4 ml-2" aria-hidden="true" />
         </Button>
       </form>
     </AuthLayout>
