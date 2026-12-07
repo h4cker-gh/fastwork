@@ -25,6 +25,7 @@ import { MessagesInboxPage } from "./pages/MessagesInboxPage";
 import { MessageThreadPage } from "./pages/MessageThreadPage";
 import { WalletPage } from "./pages/WalletPage";
 import { ReviewsPage } from "./pages/ReviewsPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
 
 export function App() {
   return (
@@ -52,6 +53,7 @@ export function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/painel" element={<DashboardPage />} />
+          <Route path="/notificacoes" element={<NotificationsPage />} />
           <Route path="/perfil" element={<ProfilePage />} />
           <Route path="/projetos/novo" element={<ProjectCreatePage />} />
           <Route path="/propostas" element={<ProposalsPage />} />

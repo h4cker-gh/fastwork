@@ -12,6 +12,7 @@ const PASSWORD = "senha-segura";
 let cpfSeed = 1000;
 
 async function resetDatabase() {
+  await prisma.notification.deleteMany();
   await prisma.review.deleteMany();
   await prisma.message.deleteMany();
   await prisma.transaction.deleteMany();

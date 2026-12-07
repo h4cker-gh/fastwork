@@ -1,5 +1,6 @@
 // Made by Hexo
 import {
+  Bell,
   FileCheck,
   FileText,
   FolderPlus,
@@ -19,6 +20,8 @@ import { PageBackground } from "../ui/PageBackground";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import { cn } from "../../lib/cn";
 import { useAuth } from "../../features/auth/AuthContext";
+import { useNotifications } from "../../features/notifications/useNotifications";
+import { NotificationWatcher } from "../../features/notifications/NotificationWatcher";
 import { ContentContainer } from "./ContentContainer";
 
 type NavItem = {
@@ -29,6 +32,7 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { to: "/painel", label: "Painel", icon: FolderPlus },
+  { to: "/notificacoes", label: "Notificações", icon: Bell },
   { to: "/projetos", label: "Projetos", icon: FolderPlus },
   { to: "/propostas", label: "Propostas", icon: FileText },
   { to: "/contratos", label: "Contratos", icon: FileCheck },
@@ -37,6 +41,16 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/avaliacoes", label: "Avaliações", icon: Star },
   { to: "/perfil", label: "Perfil", icon: User },
 ];
+
+/** Small unread-count badge shown beside the notifications entry. */
+function NotificationBadge({ count }: { count: number }) {
+  return (
+    <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground">
+      {count > 99 ? "99+" : count}
+      <span className="sr-only"> notificações não lidas</span>
+    </span>
+  );
+}
 
 const navLinkClasses = ({ isActive }: { isActive: boolean }) =>
   cn(
@@ -104,11 +118,13 @@ function AvatarMenu({
 /** Authenticated shell with a responsive top navigation bar. */
 export function AppLayout() {
   const { user, logout } = useAuth();
+  const { data: notificationData } = useNotifications();
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const unreadCount = notificationData?.unreadCount ?? 0;
 
   useEffect(() => {
     setMenuOpen(false);
@@ -127,6 +143,7 @@ export function AppLayout() {
 
   return (
     <PageBackground>
+      <NotificationWatcher notifications={notificationData?.notifications} />
       <div className="flex min-h-screen flex-col">
         <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-xl">
           <ContentContainer className="flex h-16 items-center justify-between gap-4">
@@ -148,6 +165,9 @@ export function AppLayout() {
                               aria-hidden="true"
                             />
                             <span>{item.label}</span>
+                            {item.to === "/notificacoes" && unreadCount > 0 && (
+                              <NotificationBadge count={unreadCount} />
+                            )}
                             {isActive && (
                               <span
                                 aria-hidden="true"
@@ -228,7 +248,10 @@ export function AppLayout() {
                           }
                         >
                           <item.icon className="h-4 w-4" aria-hidden="true" />
-                          {item.label}
+                          <span className="flex-1">{item.label}</span>
+                          {item.to === "/notificacoes" && unreadCount > 0 && (
+                            <NotificationBadge count={unreadCount} />
+                          )}
                         </NavLink>
                       </li>
                     ))}

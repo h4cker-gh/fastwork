@@ -3,6 +3,7 @@ import { prisma } from "../../db/prisma";
 import type { CreateProposalInput, ProposalListItem, ProposalDetail } from "@fastwork/shared";
 import { AppError } from "../../lib/errors";
 import { splitSkills } from "../../lib/skills";
+import { createNotification } from "../notifications/notifications.service";
 
 const proposalListItemSelect = {
   id: true,
@@ -59,7 +60,7 @@ export async function createProposal(
 ): Promise<ProposalDetail> {
   const project = await prisma.project.findUnique({
     where: { id: projectId },
-    select: { clientId: true, status: true },
+    select: { clientId: true, status: true, title: true },
   });
 
   if (!project) {
@@ -82,27 +83,37 @@ export async function createProposal(
     throw new AppError(409, "CONFLICT", "Você já propôs para este projeto.");
   }
 
-  const proposal = await prisma.proposal.create({
-    data: {
-      projectId,
-      freelancerId,
-      message: input.message.trim(),
-      priceCents: input.priceCents,
-      estimatedDays: input.estimatedDays,
-      status: "PENDING",
-    },
-    select: {
-      ...proposalListItemSelect,
-      project: {
-        select: {
-          id: true,
-          title: true,
-          category: true,
-          budgetCents: true,
-          description: true,
+  const proposal = await prisma.$transaction(async (tx) => {
+    const created = await tx.proposal.create({
+      data: {
+        projectId,
+        freelancerId,
+        message: input.message.trim(),
+        priceCents: input.priceCents,
+        estimatedDays: input.estimatedDays,
+        status: "PENDING",
+      },
+      select: {
+        ...proposalListItemSelect,
+        project: {
+          select: {
+            id: true,
+            title: true,
+            category: true,
+            budgetCents: true,
+            description: true,
+          },
         },
       },
-    },
+    });
+
+    await createNotification(tx, {
+      userId: project.clientId,
+      type: "PROPOSAL_RECEIVED",
+      message: `${created.freelancer.name} enviou uma proposta para "${project.title}".`,
+    });
+
+    return created;
   });
 
   return toDetail(proposal);
@@ -214,7 +225,7 @@ export async function acceptProposal(proposalId: string, clientId: string) {
 
   const project = await prisma.project.findUnique({
     where: { id: proposal.projectId },
-    select: { clientId: true, status: true },
+    select: { clientId: true, status: true, title: true },
   });
 
   if (!project || project.clientId !== clientId) {
@@ -264,6 +275,12 @@ export async function acceptProposal(proposalId: string, clientId: string) {
       },
     });
 
+    await createNotification(tx, {
+      userId: proposal.freelancerId,
+      type: "PROPOSAL_ACCEPTED",
+      message: `Sua proposta para "${project.title}" foi aceita.`,
+    });
+
     return contract;
   });
 
@@ -274,7 +291,7 @@ export async function acceptProposal(proposalId: string, clientId: string) {
 export async function rejectProposal(proposalId: string, clientId: string) {
   const proposal = await prisma.proposal.findUnique({
     where: { id: proposalId },
-    select: { projectId: true },
+    select: { projectId: true, freelancerId: true },
   });
 
   if (!proposal) {
@@ -283,16 +300,24 @@ export async function rejectProposal(proposalId: string, clientId: string) {
 
   const project = await prisma.project.findUnique({
     where: { id: proposal.projectId },
-    select: { clientId: true },
+    select: { clientId: true, title: true },
   });
 
   if (!project || project.clientId !== clientId) {
     throw new AppError(403, "FORBIDDEN", "Apenas o dono do projeto pode rejeitar propostas.");
   }
 
-  await prisma.proposal.update({
-    where: { id: proposalId },
-    data: { status: "REJECTED" },
+  await prisma.$transaction(async (tx) => {
+    await tx.proposal.update({
+      where: { id: proposalId },
+      data: { status: "REJECTED" },
+    });
+
+    await createNotification(tx, {
+      userId: proposal.freelancerId,
+      type: "PROPOSAL_REJECTED",
+      message: `Sua proposta para "${project.title}" foi recusada.`,
+    });
   });
 }
 

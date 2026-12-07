@@ -9,6 +9,7 @@ import {
 } from "@fastwork/shared";
 import { splitSkills } from "../../lib/skills";
 import { refund, release } from "../wallet/wallet.service";
+import { createNotification } from "../notifications/notifications.service";
 
 /** Days the client has to review a delivery before the payment is released automatically. */
 const AUTO_APPROVE_DAYS = 7;
@@ -17,6 +18,14 @@ function addDays(date: Date, days: number) {
   const result = new Date(date);
   result.setDate(result.getDate() + days);
   return result;
+}
+
+/** Returns the other participant of a contract. */
+function counterpartId(
+  contract: { clientId: string; freelancerId: string },
+  userId: string,
+): string {
+  return userId === contract.clientId ? contract.freelancerId : contract.clientId;
 }
 
 type TransitionActor = "client" | "freelancer" | "either";
@@ -254,6 +263,15 @@ export async function updateContractStatus(
   // Cancelling a funded contract returns the escrowed money to the client.
   if (newStatus === "CANCELLED" && contract.status === "FUNDED") {
     await refund(contractId, userId);
+
+    await prisma.$transaction(async (tx) => {
+      await createNotification(tx, {
+        userId: contract.freelancerId,
+        type: "CONTRACT_STATUS",
+        message: `O contrato "${contract.project.title}" foi cancelado.`,
+      });
+    });
+
     return (await getContractById(contractId, userId))!;
   }
 
@@ -308,6 +326,12 @@ export async function updateContractStatus(
           amountCents: contract.amountCents,
           description: `Valor bloqueado — ${contract.project.title}`,
         },
+      });
+
+      await createNotification(tx, {
+        userId: contract.freelancerId,
+        type: "CONTRACT_STATUS",
+        message: `O contrato "${contract.project.title}" passou para ${nextLabel}.`,
       });
 
       return tx.contract.findUnique({
@@ -387,6 +411,12 @@ export async function updateContractStatus(
       throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
     }
 
+    await createNotification(tx, {
+      userId: counterpartId(contract, userId),
+      type: "CONTRACT_STATUS",
+      message: `O contrato "${contract.project.title}" passou para ${nextLabel}.`,
+    });
+
     return result;
   });
 
@@ -397,7 +427,12 @@ export async function updateContractStatus(
 export async function submitDelivery(contractId: string, freelancerId: string) {
   const contract = await prisma.contract.findUnique({
     where: { id: contractId },
-    select: { freelancerId: true, status: true },
+    select: {
+      freelancerId: true,
+      clientId: true,
+      status: true,
+      project: { select: { title: true } },
+    },
   });
 
   if (!contract || contract.freelancerId !== freelancerId) {
@@ -410,22 +445,30 @@ export async function submitDelivery(contractId: string, freelancerId: string) {
 
   const now = new Date();
 
-  const moved = await prisma.contract.updateMany({
-    where: { id: contractId, status: "IN_PROGRESS" },
-    data: {
-      status: "DELIVERED",
-      deliveredAt: now,
-      autoApproveAt: addDays(now, AUTO_APPROVE_DAYS),
-    },
-  });
+  const updated = await prisma.$transaction(async (tx) => {
+    const moved = await tx.contract.updateMany({
+      where: { id: contractId, status: "IN_PROGRESS" },
+      data: {
+        status: "DELIVERED",
+        deliveredAt: now,
+        autoApproveAt: addDays(now, AUTO_APPROVE_DAYS),
+      },
+    });
 
-  if (moved.count === 0) {
-    throw new AppError(409, "CONFLICT", "O status do contrato já foi alterado.");
-  }
+    if (moved.count === 0) {
+      throw new AppError(409, "CONFLICT", "O status do contrato já foi alterado.");
+    }
 
-  const updated = await prisma.contract.findUnique({
-    where: { id: contractId },
-    select: contractDetailSelect,
+    await createNotification(tx, {
+      userId: contract.clientId,
+      type: "DELIVERY_SUBMITTED",
+      message: `O freelancer enviou a entrega de "${contract.project.title}".`,
+    });
+
+    return tx.contract.findUnique({
+      where: { id: contractId },
+      select: contractDetailSelect,
+    });
   });
 
   if (!updated) {
@@ -459,7 +502,12 @@ export async function approveDelivery(contractId: string, clientId: string) {
 export async function requestRevision(contractId: string, clientId: string) {
   const contract = await prisma.contract.findUnique({
     where: { id: contractId },
-    select: { clientId: true, status: true },
+    select: {
+      clientId: true,
+      freelancerId: true,
+      status: true,
+      project: { select: { title: true } },
+    },
   });
 
   if (!contract || contract.clientId !== clientId) {
@@ -470,18 +518,26 @@ export async function requestRevision(contractId: string, clientId: string) {
     throw new AppError(409, "CONFLICT", "Apenas entregas pendentes podem solicitar revisão.");
   }
 
-  const moved = await prisma.contract.updateMany({
-    where: { id: contractId, status: "DELIVERED" },
-    data: { status: "REVISION", autoApproveAt: null },
-  });
+  const updated = await prisma.$transaction(async (tx) => {
+    const moved = await tx.contract.updateMany({
+      where: { id: contractId, status: "DELIVERED" },
+      data: { status: "REVISION", autoApproveAt: null },
+    });
 
-  if (moved.count === 0) {
-    throw new AppError(409, "CONFLICT", "Este contrato não está mais aguardando revisão.");
-  }
+    if (moved.count === 0) {
+      throw new AppError(409, "CONFLICT", "Este contrato não está mais aguardando revisão.");
+    }
 
-  const updated = await prisma.contract.findUnique({
-    where: { id: contractId },
-    select: contractDetailSelect,
+    await createNotification(tx, {
+      userId: contract.freelancerId,
+      type: "CONTRACT_STATUS",
+      message: `O cliente solicitou revisão em "${contract.project.title}".`,
+    });
+
+    return tx.contract.findUnique({
+      where: { id: contractId },
+      select: contractDetailSelect,
+    });
   });
 
   if (!updated) {
@@ -541,14 +597,24 @@ export async function writeReview(
     throw new AppError(409, "CONFLICT", "Você já avaliou este contrato.");
   }
 
-  return prisma.review.create({
-    data: {
-      contractId,
-      authorId: userId,
-      targetId,
-      rating: input.rating,
-      comment: input.comment ?? null,
-    },
+  return prisma.$transaction(async (tx) => {
+    const review = await tx.review.create({
+      data: {
+        contractId,
+        authorId: userId,
+        targetId,
+        rating: input.rating,
+        comment: input.comment ?? null,
+      },
+    });
+
+    await createNotification(tx, {
+      userId: targetId,
+      type: "REVIEW_RECEIVED",
+      message: `Você recebeu uma avaliação de ${input.rating} estrela${input.rating === 1 ? "" : "s"}.`,
+    });
+
+    return review;
   });
 }
 

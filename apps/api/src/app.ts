@@ -16,6 +16,7 @@ import { contractsRouter } from "./modules/contracts/contracts.routes";
 import { messagesRouter } from "./modules/messages/messages.routes";
 import { walletRouter } from "./modules/wallet/wallet.routes";
 import { reportsRouter } from "./modules/reports/reports.routes";
+import { notificationsRouter } from "./modules/notifications/notifications.routes";
 
 /** Builds the Express application without starting the HTTP server. */
 export function createApp() {
@@ -47,6 +48,7 @@ export function createApp() {
   app.use("/api/messages", messagesRouter);
   app.use("/api/wallet", walletRouter);
   app.use("/api/reports", reportsRouter);
+  app.use("/api/notifications", notificationsRouter);
   app.use("/api/uploads", express.static(uploadsDir, { index: false, maxAge: "7d" }));
 
   app.use("/api", (_request, response) => {

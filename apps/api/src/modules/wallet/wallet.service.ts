@@ -8,6 +8,7 @@ import {
   type WalletBalance,
 } from "@fastwork/shared";
 import { AppError } from "../../lib/errors";
+import { createNotification } from "../notifications/notifications.service";
 
 /** Returns the user's wallet balance (creates wallet if missing). */
 export async function getBalance(userId: string): Promise<WalletBalance> {
@@ -190,6 +191,12 @@ async function applyRelease(
       data: { status: "COMPLETED" },
     });
 
+    await createNotification(tx, {
+      userId: contract.freelancerId,
+      type: "PAYMENT_RELEASED",
+      message: `O pagamento de "${contract.project.title}" foi liberado para você.`,
+    });
+
     return { releasedCents: releaseAmount };
   });
 }
@@ -349,7 +356,12 @@ export async function resolveDispute(
 
   const contract = await prisma.contract.findUnique({
     where: { id: contractId },
-    select: { status: true, amountCents: true },
+    select: {
+      status: true,
+      amountCents: true,
+      clientId: true,
+      project: { select: { title: true } },
+    },
   });
 
   if (!contract) {
@@ -364,7 +376,17 @@ export async function resolveDispute(
     return applyRelease(contractId, contract.amountCents, ["DISPUTED"]);
   }
 
-  return applyRefund(contractId, ["DISPUTED"]);
+  const result = await applyRefund(contractId, ["DISPUTED"]);
+
+  await prisma.$transaction(async (tx) => {
+    await createNotification(tx, {
+      userId: contract.clientId,
+      type: "CONTRACT_STATUS",
+      message: `A disputa de "${contract.project.title}" foi resolvida com reembolso.`,
+    });
+  });
+
+  return result;
 }
 
 function toTransactionItem(t: any): TransactionItem {

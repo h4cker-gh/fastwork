@@ -7,4 +7,5 @@ export * from "./project";
 export * from "./proposal";
 export * from "./contract";
 export * from "./message";
+export * from "./notification";
 export * from "./wallet";

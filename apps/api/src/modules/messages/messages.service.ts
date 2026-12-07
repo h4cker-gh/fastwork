@@ -2,6 +2,7 @@
 import { prisma } from "../../db/prisma";
 import type { SendMessageInput, MessageItem, ContractThread, InboxItem } from "@fastwork/shared";
 import { AppError } from "../../lib/errors";
+import { createNotification } from "../notifications/notifications.service";
 
 const messageItemSelect = {
   id: true,
@@ -37,7 +38,12 @@ export async function sendMessage(
 ) {
   const contract = await prisma.contract.findUnique({
     where: { id: contractId },
-    select: { clientId: true, freelancerId: true, status: true },
+    select: {
+      clientId: true,
+      freelancerId: true,
+      status: true,
+      project: { select: { title: true } },
+    },
   });
 
   if (!contract) {
@@ -48,13 +54,26 @@ export async function sendMessage(
     throw new AppError(403, "FORBIDDEN", "Acesso negado.");
   }
 
-  const msg = await prisma.message.create({
-    data: {
-      contractId,
-      senderId: userId,
-      body: input.body.trim(),
-    },
-    select: messageItemSelect,
+  const msg = await prisma.$transaction(async (tx) => {
+    const created = await tx.message.create({
+      data: {
+        contractId,
+        senderId: userId,
+        body: input.body.trim(),
+      },
+      select: messageItemSelect,
+    });
+
+    const recipientId =
+      userId === contract.clientId ? contract.freelancerId : contract.clientId;
+
+    await createNotification(tx, {
+      userId: recipientId,
+      type: "MESSAGE_RECEIVED",
+      message: `${created.sender.name} enviou uma mensagem sobre "${contract.project.title}".`,
+    });
+
+    return created;
   });
 
   return toMessageItem(msg);
