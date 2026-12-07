@@ -26,6 +26,8 @@ import { MessageThreadPage } from "./pages/MessageThreadPage";
 import { WalletPage } from "./pages/WalletPage";
 import { ReviewsPage } from "./pages/ReviewsPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
+import { PixPage } from "./pages/PixPage";
+import { AdminPage } from "./pages/AdminPage";
 
 export function App() {
   return (
@@ -62,7 +64,9 @@ export function App() {
           <Route path="/mensagens" element={<MessagesInboxPage />} />
           <Route path="/mensagens/:id" element={<MessageThreadPage />} />
           <Route path="/carteira" element={<WalletPage />} />
+          <Route path="/pix" element={<PixPage />} />
           <Route path="/avaliacoes" element={<ReviewsPage />} />
+          <Route path="/admin" element={<AdminPage />} />
         </Route>
       </Route>
 

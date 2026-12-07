@@ -14,6 +14,7 @@ import {
   Home,
   Briefcase,
   TrendingUp,
+  Database,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -40,6 +41,7 @@ const CLIENT_NAV_ITEMS: NavItem[] = [
   { to: "/projetos", label: "Projetos", icon: FolderPlus, section: "projects" },
   { to: "/notificacoes", label: "Notificações", icon: Bell, section: "dashboard" },
   { to: "/carteira", label: "Carteira", icon: Wallet, section: "account" },
+  { to: "/pix", label: "PIX", icon: Wallet, section: "account" },
 ];
 
 const FREELANCER_NAV_ITEMS: NavItem[] = [
@@ -48,6 +50,7 @@ const FREELANCER_NAV_ITEMS: NavItem[] = [
   { to: "/propostas", label: "Minhas Propostas", icon: TrendingUp, section: "freelance" },
   { to: "/notificacoes", label: "Notificações", icon: Bell, section: "dashboard" },
   { to: "/carteira", label: "Carteira", icon: Wallet, section: "account" },
+  { to: "/pix", label: "PIX", icon: Wallet, section: "account" },
 ];
 
 const NAV_ITEMS = (userRole: string) =>
@@ -89,7 +92,7 @@ function AvatarMenu({
   onLogout,
   onClose,
 }: {
-  user: { name: string; email: string };
+  user: { name: string; email: string; role?: string };
   onLogout: () => void;
   onClose: () => void;
 }) {
@@ -110,6 +113,19 @@ function AvatarMenu({
           <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           Meu perfil
         </Link>
+        {user.role === "ADMIN" && (
+          <>
+            <Link
+              to="/admin"
+              className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-medium text-amber-600 transition-colors hover:bg-amber-50 dark:hover:bg-amber-900/20"
+              onClick={onClose}
+            >
+              <Database className="h-4 w-4 text-amber-600" aria-hidden="true" />
+              Painel Admin
+            </Link>
+            <div className="mt-1 border-t border-border" />
+          </>
+        )}
         <button
           type="button"
           className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-medium text-danger transition-colors hover:bg-danger/10"
@@ -224,7 +240,7 @@ export function AppLayout() {
 
                 {avatarMenuOpen && user && (
                   <AvatarMenu
-                    user={{ name: user.name, email: user.email }}
+                    user={{ name: user.name, email: user.email, role: user.role }}
                     onLogout={handleLogout}
                     onClose={() => setAvatarMenuOpen(false)}
                   />
@@ -276,6 +292,23 @@ export function AppLayout() {
                         </NavLink>
                       </li>
                     ))}
+                    {user?.role === "ADMIN" && (
+                      <li className="sm:col-span-2">
+                        <NavLink
+                          to="/admin"
+                          className={({ isActive }) =>
+                            cn(
+                              "flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-medium transition-colors",
+                              "text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20",
+                              isActive && "bg-amber-50 dark:bg-amber-900/20",
+                            )
+                          }
+                        >
+                          <Database className="h-4 w-4" aria-hidden="true" />
+                          <span className="flex-1">Painel Admin</span>
+                        </NavLink>
+                      </li>
+                    )}
                   </ul>
                 </nav>
               </ContentContainer>
