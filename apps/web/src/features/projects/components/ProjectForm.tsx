@@ -169,12 +169,21 @@ export function ProjectForm({ onCreated }: ProjectFormProps) {
       return;
     }
 
+    // The input date is in YYYY-MM-DD format (no timezone).
+    // We need to send it as an ISO string that preserves the date as the user selected it.
+    // Using Date.prototype.toISOString() on a date created from "YYYY-MM-DD" will interpret
+    // the date as UTC, which may shift when converted back to local timezone.
+    // Instead, we construct the date explicitly and ensure it's at midnight in UTC.
+    const [year, month, day] = form.deadline.split("-").map(Number);
+    // Create date in UTC to avoid timezone shifts
+    const deadlineIso = new Date(Date.UTC(year, month - 1, day)).toISOString();
+
     createProject.mutate({
       title: form.title.trim(),
       description: form.description.trim(),
       category: selectedCategory,
       budgetCents,
-      deadline: new Date(form.deadline).toISOString(),
+      deadline: deadlineIso,
     });
   }
 

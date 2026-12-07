@@ -34,7 +34,7 @@ function toListItem(project: any): ProjectListItem {
     description: project.description,
     category: project.category,
     budgetCents: project.budgetCents,
-    deadline: project.deadline.toISOString(),
+    deadline: project.deadline.toISOString().split("T")[0] + "T00:00:00.000Z",
     status: project.status,
     createdAt: project.createdAt.toISOString(),
     client: {
