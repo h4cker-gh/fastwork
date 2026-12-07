@@ -56,7 +56,7 @@ const NAV_ITEMS = (userRole: string) =>
 /** Small unread-count badge shown beside the notifications entry. */
 function NotificationBadge({ count }: { count: number }) {
   return (
-    <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground">
+    <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-gradient-to-r from-amber-500 to-amber-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white animate-pulse">
       {count > 99 ? "99+" : count}
       <span className="sr-only"> notificações não lidas</span>
     </span>
@@ -66,8 +66,8 @@ function NotificationBadge({ count }: { count: number }) {
 const navLinkClasses = ({ isActive }: { isActive: boolean }) =>
   cn(
     "relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
-    "text-muted-foreground hover:text-foreground hover:bg-primary/5",
-    isActive && "bg-primary text-primary-foreground shadow-sm"
+    "text-muted-foreground hover:text-foreground hover:bg-gradient-to-r hover:from-amber-500/10 hover:to-amber-600/10",
+    isActive && "bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-lg shadow-amber-500/20"
   );
 
 /** Icon button linking to /carteira (wallet). */

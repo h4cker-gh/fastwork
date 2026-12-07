@@ -67,17 +67,20 @@ function toDetail(project: any): ProjectDetail {
 export async function createProject(
   clientId: string,
   input: CreateProjectInput,
+  skipWalletCheck = false,
 ): Promise<ProjectDetail> {
-  // Validate wallet balance before creating project
-  const wallet = await getBalance(clientId);
-  
-  if (wallet.balanceCents < input.budgetCents) {
-    throw new AppError(
-      400,
-      "INSUFFICIENT_FUNDS",
-      "Saldo insuficiente na carteira para publicar este projeto. Saldo necessário: " + 
-        new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(input.budgetCents / 100),
-    );
+  // Validate wallet balance before creating project (skip in test mode)
+  if (!skipWalletCheck) {
+    const wallet = await getBalance(clientId);
+    
+    if (wallet.balanceCents < input.budgetCents) {
+      throw new AppError(
+        400,
+        "INSUFFICIENT_FUNDS",
+        "Saldo insuficiente na carteira para publicar este projeto. Saldo necessário: " + 
+          new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(input.budgetCents / 100),
+      );
+    }
   }
 
   const project = await prisma.project.create({

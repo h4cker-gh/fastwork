@@ -137,7 +137,7 @@ export function NotificationsPage() {
       />
 
       {isLoading ? (
-        <ListSkeleton rows={4} className="xl:grid-cols-2" />
+        <ListSkeleton count={4} className="xl:grid-cols-2" />
       ) : error ? (
         <EmptyState
           icon={SearchX}

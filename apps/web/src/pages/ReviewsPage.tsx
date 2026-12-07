@@ -26,7 +26,7 @@ export function ReviewsPage() {
       />
 
       {isLoading ? (
-        <ListSkeleton rows={3} className="sm:grid-cols-1 xl:grid-cols-1" />
+        <ListSkeleton count={3} className="sm:grid-cols-1 xl:grid-cols-1" />
       ) : error ? (
         <EmptyState
           icon={SearchX}

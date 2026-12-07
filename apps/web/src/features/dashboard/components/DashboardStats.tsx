@@ -1,4 +1,4 @@
-import { FileText, DollarSign, Clock, CheckCircle2 } from "lucide-react";
+import { FileText, DollarSign, Clock, CheckCircle2, Zap } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/Card";
 import { cn } from "../../../lib/cn";
 import { formatCents } from "../../../lib/formatters";
@@ -21,13 +21,13 @@ export function DashboardStats({
       title: "Projetos Publicados",
       value: totalProjects,
       icon: FileText,
-      color: "text-blue-600 dark:text-blue-400",
-      bg: "bg-blue-100 dark:bg-blue-900/20",
+      color: "text-amber-600 dark:text-amber-400",
+      bg: "bg-amber-100 dark:bg-amber-900/20",
     },
     {
       title: "Propostas Pendentes",
       value: pendingProposals,
-      icon: Clock,
+      icon: Zap,
       color: "text-amber-600 dark:text-amber-400",
       bg: "bg-amber-100 dark:bg-amber-900/20",
     },
@@ -42,8 +42,8 @@ export function DashboardStats({
       title: "Total Ganho",
       value: formatCents(totalEarned),
       icon: DollarSign,
-      color: "text-primary",
-      bg: "bg-primary/10",
+      color: "text-amber-600 dark:text-amber-400",
+      bg: "bg-amber-100 dark:bg-amber-900/20",
     },
   ];
 

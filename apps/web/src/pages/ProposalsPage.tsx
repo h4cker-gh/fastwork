@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ProposalListItem } from "@fastwork/shared";
-import { FileText, SearchX } from "lucide-react";
+import { FileText, SearchX, Zap } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -40,7 +40,12 @@ export function ProposalsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Minhas propostas"
+        title={
+          <div className="flex items-center gap-2">
+            <Zap className="h-6 w-6 text-amber-500" />
+            Minhas propostas
+          </div>
+        }
         description="Acompanhe o status das propostas que você enviou."
       />
 
@@ -52,10 +57,10 @@ export function ProposalsPage() {
             aria-pressed={filter === key}
             onClick={() => setFilter(key)}
             className={cn(
-              "rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500",
               filter === key
-                ? "bg-primary text-primary-foreground"
-                : "bg-surface text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+                ? "bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-lg shadow-amber-500/20"
+                : "bg-surface text-muted-foreground hover:bg-surface-hover hover:text-foreground hover:shadow-sm",
             )}
           >
             {label}
@@ -64,7 +69,7 @@ export function ProposalsPage() {
       </div>
 
       {isLoading ? (
-        <ListSkeleton rows={4} className="xl:grid-cols-2" />
+        <ListSkeleton count={4} className="xl:grid-cols-2" />
       ) : error ? (
         <EmptyState
           icon={SearchX}

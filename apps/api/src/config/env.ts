@@ -9,6 +9,7 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, "JWT_SECRET must have at least 32 characters."),
   UPLOADS_DIR: z.string().trim().optional(),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
+  PASSWORD_RESET_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(3),
   API_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(1000),
   APP_URL: z.string().url().default("http://localhost:5174"),
   PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(60),

@@ -1,30 +1,24 @@
 import { cn } from "../../lib/cn";
 
-type ListSkeletonProps = {
-  rows?: number;
+interface ListSkeletonProps {
+  count?: number;
   className?: string;
-};
+}
 
-/** Card-shaped loading placeholder that mirrors the list pages. */
-export function ListSkeleton({ rows = 4, className }: ListSkeletonProps) {
+export function ListSkeleton({ count = 3, className }: ListSkeletonProps) {
   return (
-    <div
-      className={cn("grid gap-4 sm:grid-cols-2 xl:grid-cols-3", className)}
-      aria-hidden="true"
-    >
-      {Array.from({ length: rows }).map((_, index) => (
+    <div className={cn("space-y-3", className)}>
+      {Array.from({ length: count }).map((_, i) => (
         <div
-          key={index}
-          className="space-y-4 rounded-2xl border border-border bg-card p-5"
+          key={i}
+          className="animate-pulse rounded-xl border border-border bg-card p-4"
         >
-          <div className="h-5 w-2/3 animate-pulse rounded bg-surface" />
-          <div className="space-y-2">
-            <div className="h-3 w-full animate-pulse rounded bg-surface" />
-            <div className="h-3 w-5/6 animate-pulse rounded bg-surface" />
-          </div>
-          <div className="flex items-center justify-between pt-2">
-            <div className="h-4 w-20 animate-pulse rounded bg-surface" />
-            <div className="h-6 w-16 animate-pulse rounded-full bg-surface" />
+          <div className="flex gap-4">
+            <div className="h-12 w-12 shrink-0 rounded-full bg-muted" />
+            <div className="flex-1 space-y-2">
+              <div className="h-4 w-3/4 rounded bg-muted" />
+              <div className="h-3 w-1/2 rounded bg-muted" />
+            </div>
           </div>
         </div>
       ))}

@@ -135,7 +135,7 @@ export function ProjectsBrowsePage() {
 
       {/* Projects Grid */}
       {isLoading ? (
-        <ListSkeleton rows={6} />
+        <ListSkeleton count={6} />
       ) : error ? (
         <EmptyState
           icon={SearchX}

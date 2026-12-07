@@ -1,6 +1,6 @@
 import type { ProposalListItem } from "@fastwork/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, FileText, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, FileText, Trash2, XCircle, Zap } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Alert } from "../../../components/ui/Alert";
@@ -119,114 +119,119 @@ export function ProposalList({
     <div className="space-y-3">
       {error && <Alert>{error}</Alert>}
 
-      {proposals.map((proposal) => {
-        const status = proposalStatus(proposal.status);
-        const isOwn = proposal.freelancer.id === user?.id;
+      <div className="grid gap-3">
+        {proposals.map((proposal, index) => {
+          const status = proposalStatus(proposal.status);
+          const isOwn = proposal.freelancer.id === user?.id;
 
-        return (
-          <article
-            key={proposal.id}
-            className={cn(
-              "rounded-2xl border bg-card p-5",
-              isOwn
-                ? "border-primary/50 bg-gradient-to-br from-primary/10 via-card to-card shadow-[0_0_0_1px_rgba(35,86,232,0.22)]"
-                : "border-border",
-            )}
-          >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="flex min-w-0 items-start gap-3">
-                <Avatar
-                  name={proposal.freelancer.name}
-                  src={proposal.freelancer.avatarUrl}
-                  size="md"
-                />
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-foreground">
-                    {isOwn ? "Você" : proposal.freelancer.name}
-                  </p>
-                  <p className="text-sm tabular-nums text-muted-foreground">
-                    {formatCents(proposal.priceCents)} · {proposal.estimatedDays} dias
-                  </p>
-                  {proposal.freelancer.skills.length > 0 && (
-                    <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
-                      {proposal.freelancer.skills.join(" · ")}
+          return (
+            <article
+              key={proposal.id}
+              className={cn(
+                "group relative overflow-hidden rounded-2xl border bg-card p-5 transition-all duration-300 hover:shadow-lg hover:shadow-amber-500/10 hover:border-amber-500/30",
+                isOwn
+                  ? "border-primary/50 bg-gradient-to-br from-amber-500/10 via-card to-card"
+                  : "border-border",
+              )}
+              style={{ animationDelay: `${index * 50}ms` }}
+            >
+              <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+              
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                  <Avatar
+                    name={proposal.freelancer.name}
+                    src={proposal.freelancer.avatarUrl}
+                    size="md"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-foreground">
+                      {isOwn ? "Você" : proposal.freelancer.name}
                     </p>
-                  )}
+                    <p className="text-sm tabular-nums text-muted-foreground">
+                      {formatCents(proposal.priceCents)} · {proposal.estimatedDays} dias
+                    </p>
+                    {proposal.freelancer.skills.length > 0 && (
+                      <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
+                        {proposal.freelancer.skills.join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                  {isOwn && <OwnershipBadge kind="proposal" />}
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset",
+                      status.className,
+                    )}
+                  >
+                    {status.label}
+                  </span>
                 </div>
               </div>
-              <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-                {isOwn && <OwnershipBadge kind="proposal" />}
-                <span
-                  className={cn(
-                    "rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset",
-                    status.className,
-                  )}
-                >
-                  {status.label}
-                </span>
+
+              <p 
+                className="mt-4 whitespace-pre-line break-words text-sm leading-6 text-muted-foreground"
+                title={proposal.message}
+              >
+                {proposal.message}
+              </p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Enviada em {formatDate(proposal.createdAt)}
+              </p>
+
+              {canManage && proposal.status === "PENDING" && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => accept.mutate(proposal.id)}
+                    isLoading={accept.isPending}
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    Aceitar
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      if (window.confirm("Rejeitar esta proposta?")) {
+                        reject.mutate(proposal.id);
+                      }
+                    }}
+                    isLoading={reject.isPending}
+                  >
+                    <XCircle className="h-4 w-4" aria-hidden="true" />
+                    Rejeitar
+                  </Button>
+                </div>
+              )}
+
+              {proposal.freelancer.id === user?.id && proposal.status === "PENDING" && (
+                <div className="mt-4">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      if (window.confirm("Tem certeza que deseja deletar esta proposta?")) {
+                        deleteProposal.mutate(proposal.id);
+                      }
+                    }}
+                    isLoading={deleteProposal.isPending}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    Deletar proposta
+                  </Button>
+                </div>
+              )}
+
+              <div className="mt-4 flex justify-end">
+                <ReportButton type="proposal" id={proposal.id} variant="ghost" size="sm" />
               </div>
-            </div>
-
-            <p 
-              className="mt-4 whitespace-pre-line break-words text-sm leading-6 text-muted-foreground"
-              title={proposal.message}
-            >
-              {proposal.message}
-            </p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Enviada em {formatDate(proposal.createdAt)}
-            </p>
-
-            {canManage && proposal.status === "PENDING" && (
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => accept.mutate(proposal.id)}
-                  isLoading={accept.isPending}
-                >
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  Aceitar
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    if (window.confirm("Rejeitar esta proposta?")) {
-                      reject.mutate(proposal.id);
-                    }
-                  }}
-                  isLoading={reject.isPending}
-                >
-                  <XCircle className="h-4 w-4" aria-hidden="true" />
-                  Rejeitar
-                </Button>
-              </div>
-            )}
-
-            {proposal.freelancer.id === user?.id && proposal.status === "PENDING" && (
-              <div className="mt-4">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    if (window.confirm("Tem certeza que deseja deletar esta proposta?")) {
-                      deleteProposal.mutate(proposal.id);
-                    }
-                  }}
-                  isLoading={deleteProposal.isPending}
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  Deletar proposta
-                </Button>
-              </div>
-            )}
-
-            <div className="mt-4 flex justify-end">
-              <ReportButton type="proposal" id={proposal.id} variant="ghost" size="sm" />
-            </div>
-          </article>
-        );
-      })}
+            </article>
+          );
+        })}
+      </div>
     </div>
   );
 }

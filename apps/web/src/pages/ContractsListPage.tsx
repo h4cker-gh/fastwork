@@ -59,7 +59,7 @@ export function ContractsListPage() {
       </div>
 
       {isLoading ? (
-        <ListSkeleton rows={4} className="sm:grid-cols-1 xl:grid-cols-2" />
+        <ListSkeleton count={4} className="sm:grid-cols-1 xl:grid-cols-2" />
       ) : error ? (
         <EmptyState
           icon={SearchX}

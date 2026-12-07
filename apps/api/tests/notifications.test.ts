@@ -53,6 +53,9 @@ async function registerUser(name: string, email: string) {
 }
 
 async function createProject(clientAgent: ReturnType<typeof request.agent>, title: string) {
+  // Deposit enough balance for wallet validation
+  await clientAgent.post("/api/wallet/deposit").send({ amountCents: 100000 }).expect(200);
+  
   const response = await clientAgent
     .post("/api/projects")
     .send({

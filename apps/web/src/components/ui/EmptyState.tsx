@@ -28,7 +28,7 @@ export function EmptyState({
         className,
       )}
     >
-      <div className="rounded-full bg-surface p-4 text-muted-foreground ring-1 ring-border">
+      <div className="rounded-full bg-gradient-to-br from-amber-100 to-amber-50 p-4 text-amber-600 ring-1 ring-amber-200 dark:from-amber-900/20 dark:to-amber-800/20 dark:ring-amber-800">
         <Icon className="h-12 w-12" aria-hidden="true" />
       </div>
       <div className="flex flex-col gap-1">
