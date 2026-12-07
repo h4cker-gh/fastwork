@@ -1,12 +1,23 @@
-import { useMutation } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+// Made by Hexo
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState, type FormEvent, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Alert } from "../../../components/ui/Alert";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { Textarea } from "../../../components/ui/Textarea";
 import { ApiError, apiRequest } from "../../../lib/api";
-import { PROJECT_FORM_CATEGORIES } from "../data";
+import { PROJECT_FORM_CATEGORIES, PROJECT_PAGE_SIZE } from "../data";
+
+type CategorySuggestion = {
+  id: string;
+  name: string;
+  votes: number;
+};
+
+type CategorySuggestionsResponse = {
+  categories: CategorySuggestion[];
+};
 
 type ProjectFormErrors = Partial<
   Record<"title" | "description" | "category" | "budgetCents" | "deadline", string>
@@ -24,12 +35,46 @@ const initialForm = {
   deadline: "",
 };
 
+const SUGGESTIONS_MAX = 5;
+
 /** Project publication form with inline validation and API error mapping. */
 export function ProjectForm({ onCreated }: ProjectFormProps) {
   const navigate = useNavigate();
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState<ProjectFormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [customCategoryInput, setCustomCategoryInput] = useState("");
+  const [showCustomCategory, setShowCustomCategory] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const suggestionsRef = useRef<HTMLDivElement>(null);
+
+  const { data: categorySuggestions, refetch: refetchCategories } = useQuery({
+    queryKey: ["category-suggestions"],
+    queryFn: async (): Promise<CategorySuggestion[]> => {
+      const response = await apiRequest<CategorySuggestionsResponse>(
+        "/projects/suggested-categories"
+      );
+      return response.categories;
+    },
+    initialData: [] as CategorySuggestion[],
+  });
+
+  const createCategory = useMutation({
+    mutationFn: async (name: string) => {
+      const response = await apiRequest<{ category: CategorySuggestion }>(
+        "/categories",
+        {
+          method: "POST",
+          body: { name },
+        }
+      );
+      return response.category;
+    },
+    onSuccess: () => {
+      void refetchCategories();
+    },
+  });
 
   const createProject = useMutation({
     mutationFn: async (input: {
@@ -56,10 +101,21 @@ export function ProjectForm({ onCreated }: ProjectFormProps) {
     },
   });
 
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (suggestionsRef.current && !suggestionsRef.current.contains(event.target as Node)) {
+        setSuggestionsOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   function updateField(
     field: keyof typeof initialForm,
     value: string,
-    errorField?: keyof ProjectFormErrors,
+    errorField?: keyof ProjectFormErrors
   ) {
     setForm((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({
@@ -67,6 +123,23 @@ export function ProjectForm({ onCreated }: ProjectFormProps) {
       [errorField ?? (field as keyof ProjectFormErrors)]: undefined,
     }));
     setFormError(null);
+  }
+
+  function handleCategorySelect(category: string) {
+    setSelectedCategory(category);
+    setShowCustomCategory(false);
+    setCustomCategoryInput("");
+    setSuggestionsOpen(false);
+  }
+
+  function handleCategoryKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter" && customCategoryInput.trim()) {
+      event.preventDefault();
+      createCategory.mutate(customCategoryInput.trim());
+      setSelectedCategory(customCategoryInput.trim());
+      setCustomCategoryInput("");
+      setShowCustomCategory(false);
+    }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -81,7 +154,7 @@ export function ProjectForm({ onCreated }: ProjectFormProps) {
     if (form.description.trim().length < 20) {
       nextErrors.description = "Descrição deve ter pelo menos 20 caracteres.";
     }
-    if (!form.category) {
+    if (!selectedCategory) {
       nextErrors.category = "Informe a categoria.";
     }
     if (!Number.isFinite(budgetCents) || budgetCents < 100) {
@@ -99,11 +172,15 @@ export function ProjectForm({ onCreated }: ProjectFormProps) {
     createProject.mutate({
       title: form.title.trim(),
       description: form.description.trim(),
-      category: form.category,
+      category: selectedCategory,
       budgetCents,
       deadline: new Date(form.deadline).toISOString(),
     });
   }
+
+  const filteredSuggestions = categorySuggestions?.filter((cat) =>
+    cat.name.toLowerCase().includes(customCategoryInput.toLowerCase())
+  );
 
   return (
     <form
@@ -120,30 +197,94 @@ export function ProjectForm({ onCreated }: ProjectFormProps) {
         maxLength={120}
       />
 
-      <div className="space-y-1.5">
+      <div className="space-y-1.5" ref={suggestionsRef}>
         <label htmlFor="project-category" className="block text-sm font-medium text-foreground">
           Categoria
         </label>
-        <select
-          id="project-category"
-          value={form.category}
-          onChange={(event) => updateField("category", event.target.value)}
-          aria-invalid={errors.category ? true : undefined}
-          aria-describedby={errors.category ? "project-category-error" : undefined}
-          className="block h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm text-foreground shadow-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15"
-        >
-          <option value="">Selecione uma categoria</option>
-          {PROJECT_FORM_CATEGORIES.map((category) => (
-            <option key={category} value={category}>
-              {category}
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <input
+            id="project-category"
+            type="text"
+            value={selectedCategory}
+            readOnly
+            placeholder="Selecione ou digite uma categoria..."
+            onClick={() => {
+              if (!selectedCategory) {
+                setShowCustomCategory(true);
+              }
+              setSuggestionsOpen(!suggestionsOpen);
+            }}
+            className="block h-11 w-full cursor-pointer rounded-xl border border-input bg-card px-3.5 text-sm text-foreground shadow-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15"
+          />
+          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+            <svg
+              className="h-4 w-4 text-muted-foreground"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M19 9l-7 7-7-7"
+              />
+            </svg>
+          </div>
+
+          {showCustomCategory && (
+            <div className="absolute z-10 mt-1 w-full rounded-xl border border-border bg-card shadow-lg">
+              <div className="p-2">
+                <input
+                  type="text"
+                  value={customCategoryInput}
+                  onChange={(e) => setCustomCategoryInput(e.target.value)}
+                  onKeyDown={handleCategoryKeyDown}
+                  placeholder="Digite uma nova categoria..."
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                  autoFocus
+                />
+              </div>
+              <div className="max-h-60 overflow-y-auto">
+                {filteredSuggestions?.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => handleCategorySelect(cat.name)}
+                    className="flex w-full items-center justify-between px-4 py-2 text-sm text-left hover:bg-primary/5"
+                  >
+                    <span>{cat.name}</span>
+                    <span className="text-xs text-muted-foreground">{cat.votes} voto(s)</span>
+                  </button>
+                ))}
+                {filteredSuggestions?.length === 0 && customCategoryInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      createCategory.mutate(customCategoryInput.trim());
+                      handleCategorySelect(customCategoryInput.trim());
+                    }}
+                    className="flex w-full items-center justify-between px-4 py-2 text-sm text-left text-primary hover:bg-primary/5"
+                  >
+                    <span>
+                      Criar categoria: {customCategoryInput}
+                      {createCategory.isPending && " (salvando...)"}
+                    </span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
         {errors.category && (
           <p id="project-category-error" className="text-xs font-medium text-danger">
             {errors.category}
           </p>
         )}
+        <p className="text-xs text-muted-foreground">
+          Selecione uma categoria existente ou digite uma nova. Novas categorias precisam de votos
+          para serem aprovadas.
+        </p>
       </div>
 
       <Textarea

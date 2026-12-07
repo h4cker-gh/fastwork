@@ -14,6 +14,7 @@ import {
   getMyProjects,
   updateProjectStatus,
 } from "./projects.service";
+import { listCategories } from "../categories/categories.service";
 import { AppError } from "../../lib/errors";
 import { requireAuth } from "../../middleware/auth";
 
@@ -66,4 +67,14 @@ projectsRouter.patch("/:id/status", requireAuth, async (request, response) => {
 
   const project = await updateProjectStatus(request.userId!, request.params.id as string, status);
   response.json({ project });
+});
+
+/** Retorna categorias sugeridas (aprovadas ou pendentes) para autocomplete. */
+projectsRouter.get("/suggested-categories", async (_request, response) => {
+  try {
+    const categories = await listCategories();
+    response.json({ categories });
+  } catch (error) {
+    response.status(500).json({ error: "Erro ao obter categorias sugeridas" });
+  }
 });

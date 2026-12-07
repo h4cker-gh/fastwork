@@ -9,3 +9,4 @@ export * from "./contract";
 export * from "./message";
 export * from "./notification";
 export * from "./wallet";
+export * from "./category";
