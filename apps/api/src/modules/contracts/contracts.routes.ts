@@ -3,8 +3,8 @@ import { Router } from "express";
 import {
   CONTRACT_TRANSITIONS,
   contractStatusLabels,
+  disputeResolutionSchema,
   reviewSchema,
-  type ReviewInput,
 } from "@fastwork/shared";
 import {
   getContractsForUser,
@@ -14,9 +14,11 @@ import {
   approveDelivery,
   requestRevision,
   cancelContract,
+  openDispute,
   writeReview,
-  getReviewForContract,
+  getReviewsForContract,
 } from "./contracts.service";
+import { resolveDispute } from "../wallet/wallet.service";
 import { AppError } from "../../lib/errors";
 import { requireAuth } from "../../middleware/auth";
 
@@ -82,13 +84,32 @@ contractsRouter.post("/:id/cancel", requireAuth, async (request, response) => {
   response.json({ contract });
 });
 
+contractsRouter.post("/:id/dispute", requireAuth, async (request, response) => {
+  const contract = await openDispute(request.params.id as string, request.userId!);
+  response.json({ contract });
+});
+
+contractsRouter.post("/:id/resolve", requireAuth, async (request, response) => {
+  const input = disputeResolutionSchema.parse(request.body);
+  const result = await resolveDispute(
+    request.params.id as string,
+    request.userId!,
+    input.resolution,
+  );
+
+  response.json(result);
+});
+
 contractsRouter.post("/:id/review", requireAuth, async (request, response) => {
   const input = reviewSchema.parse(request.body);
   const review = await writeReview(request.userId!, request.params.id as string, input);
   response.status(201).json({ review });
 });
 
-contractsRouter.get("/:id/review", requireAuth, async (_request, response) => {
-  const review = await getReviewForContract(_request.params.id as string);
-  response.json({ review });
+contractsRouter.get("/:id/review", requireAuth, async (request, response) => {
+  const reviews = await getReviewsForContract(
+    request.params.id as string,
+    request.userId!,
+  );
+  response.json({ reviews });
 });

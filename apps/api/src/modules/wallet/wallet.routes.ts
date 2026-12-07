@@ -1,6 +1,12 @@
 // Made by Hexo
 import { Router } from "express";
-import { depositSchema, releaseSchema, type DepositInput, type ReleaseInput } from "@fastwork/shared";
+import {
+  MAX_LIST_LIMIT,
+  depositSchema,
+  releaseSchema,
+  type DepositInput,
+  type ReleaseInput,
+} from "@fastwork/shared";
 import { getBalance, getTransactions, deposit, release, refund } from "./wallet.service";
 import { requireAuth } from "../../middleware/auth";
 import { AppError } from "../../lib/errors";
@@ -13,7 +19,10 @@ walletRouter.get("/balance", requireAuth, async (request, response) => {
 });
 
 walletRouter.get("/transactions", requireAuth, async (request, response) => {
-  const limit = Math.min(parseInt(request.query.limit as string) || 50, 200);
+  const requested = Number.parseInt(request.query.limit as string, 10);
+  const limit = Number.isFinite(requested)
+    ? Math.min(Math.max(requested, 1), MAX_LIST_LIMIT)
+    : 50;
   const transactions = await getTransactions(request.userId!, limit);
   response.json({ transactions });
 });

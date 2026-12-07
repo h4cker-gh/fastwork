@@ -70,6 +70,10 @@ export async function createProposal(
     throw new AppError(409, "CONFLICT", "Este projeto não está mais aceitando propostas.");
   }
 
+  if (project.clientId === freelancerId) {
+    throw new AppError(403, "FORBIDDEN", "Você não pode enviar proposta para o seu próprio projeto.");
+  }
+
   const existing = await prisma.proposal.findFirst({
     where: { projectId, freelancerId },
   });
@@ -223,6 +227,20 @@ export async function acceptProposal(proposalId: string, clientId: string) {
 
   // Start a transaction: create contract + update proposal + update project
   const result = await prisma.$transaction(async (tx) => {
+    // A previously declined contract is removed so the project can be renegotiated.
+    const existingContract = await tx.contract.findUnique({
+      where: { projectId: proposal.projectId },
+      select: { id: true, status: true },
+    });
+
+    if (existingContract) {
+      if (existingContract.status !== "CANCELLED") {
+        throw new AppError(409, "CONFLICT", "Este projeto já possui um contrato ativo.");
+      }
+
+      await tx.contract.delete({ where: { id: existingContract.id } });
+    }
+
     const contract = await tx.contract.create({
       data: {
         projectId: proposal.projectId,
@@ -230,7 +248,7 @@ export async function acceptProposal(proposalId: string, clientId: string) {
         freelancerId: proposal.freelancerId,
         proposalId: proposalId,
         amountCents: proposal.priceCents,
-        status: "AWAITING_DEPOSIT",
+        status: "PENDING_ACCEPTANCE",
       },
     });
 

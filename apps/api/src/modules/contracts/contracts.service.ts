@@ -2,8 +2,45 @@
 import { prisma } from "../../db/prisma";
 import type { ContractListItem, ContractDetail } from "@fastwork/shared";
 import { AppError } from "../../lib/errors";
-import { CONTRACT_TRANSITIONS, type ReviewInput } from "@fastwork/shared";
+import {
+  CONTRACT_TRANSITIONS,
+  contractStatusLabels,
+  type ReviewInput,
+} from "@fastwork/shared";
 import { splitSkills } from "../../lib/skills";
+import { refund, release } from "../wallet/wallet.service";
+
+/** Days the client has to review a delivery before the payment is released automatically. */
+const AUTO_APPROVE_DAYS = 7;
+
+function addDays(date: Date, days: number) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
+}
+
+type TransitionActor = "client" | "freelancer" | "either";
+
+/**
+ * Which participant is allowed to perform each status transition.
+ * Prevents a freelancer from, for example, cancelling a funded contract.
+ */
+const TRANSITION_ACTORS: Record<string, TransitionActor> = {
+  "PENDING_ACCEPTANCE->AWAITING_DEPOSIT": "freelancer",
+  "PENDING_ACCEPTANCE->CANCELLED": "either",
+  "AWAITING_DEPOSIT->FUNDED": "client",
+  "AWAITING_DEPOSIT->CANCELLED": "client",
+  "FUNDED->IN_PROGRESS": "freelancer",
+  "FUNDED->CANCELLED": "client",
+  "IN_PROGRESS->DELIVERED": "freelancer",
+  "IN_PROGRESS->DISPUTED": "either",
+  "DELIVERED->COMPLETED": "client",
+  "DELIVERED->REVISION": "client",
+  "DELIVERED->DISPUTED": "either",
+  "REVISION->IN_PROGRESS": "freelancer",
+  "REVISION->COMPLETED": "client",
+  "REVISION->DISPUTED": "either",
+};
 
 const contractListItemSelect = {
   id: true,
@@ -23,6 +60,7 @@ const contractDetailSelect = {
   status: true,
   deliveredAt: true,
   approvedAt: true,
+  autoApproveAt: true,
   revisionsUsed: true,
   createdAt: true,
   updatedAt: true,
@@ -71,6 +109,7 @@ function toDetail(contract: any): ContractDetail {
     deadline: contract.project.deadline.toISOString(),
     deliveredAt: contract.deliveredAt?.toISOString() ?? null,
     approvedAt: contract.approvedAt?.toISOString() ?? null,
+    autoApproveAt: contract.autoApproveAt?.toISOString() ?? null,
     revisionsUsed: contract.revisionsUsed,
     createdAt: contract.createdAt.toISOString(),
     updatedAt: contract.updatedAt.toISOString(),
@@ -97,7 +136,19 @@ function toDetail(contract: any): ContractDetail {
 export async function getContractsForUser(userId: string, roleFilter?: string) {
   const where: any = {};
 
-  if (roleFilter === "client") {
+  if (roleFilter === "disputes") {
+    // Mediation queue: only administrators can list every disputed contract.
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+
+    if (!user || user.role !== "ADMIN") {
+      throw new AppError(403, "FORBIDDEN", "Acesso restrito a administradores.");
+    }
+
+    where.status = "DISPUTED";
+  } else if (roleFilter === "client") {
     where.clientId = userId;
   } else if (roleFilter === "freelancer") {
     where.freelancerId = userId;
@@ -124,22 +175,41 @@ export async function getContractById(contractId: string, userId: string) {
   if (!contract) return null;
 
   if (contract.clientId !== userId && contract.freelancerId !== userId) {
-    throw new AppError(403, "FORBIDDEN", "Acesso negado.");
+    // Administrators can open a contract to mediate a dispute.
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+
+    if (!user || user.role !== "ADMIN") {
+      throw new AppError(403, "FORBIDDEN", "Acesso negado.");
+    }
   }
 
   return toDetail(contract);
 }
 
-/** Updates a contract status with state machine validation. */
+/**
+ * Updates a contract status with state machine validation.
+ * Completion and cancellation of funded contracts move money atomically.
+ */
 export async function updateContractStatus(
   userId: string,
   contractId: string,
   newStatus: string,
-  targetContractId?: string,
 ): Promise<ContractDetail> {
   const contract = await prisma.contract.findUnique({
     where: { id: contractId },
-    select: { clientId: true, freelancerId: true, status: true, revisionsUsed: true },
+    select: {
+      clientId: true,
+      freelancerId: true,
+      status: true,
+      revisionsUsed: true,
+      proposalId: true,
+      projectId: true,
+      amountCents: true,
+      project: { select: { title: true } },
+    },
   });
 
   if (!contract) {
@@ -150,25 +220,174 @@ export async function updateContractStatus(
     throw new AppError(403, "FORBIDDEN", "Acesso negado.");
   }
 
-  const { CONTRACT_TRANSITIONS } = await import("@fastwork/shared");
   const currentStatus = contract.status as keyof typeof CONTRACT_TRANSITIONS;
   const allowed = CONTRACT_TRANSITIONS[currentStatus] ?? [];
 
+  const currentLabel = contractStatusLabels[currentStatus] ?? contract.status;
+  const nextLabel =
+    contractStatusLabels[newStatus as keyof typeof contractStatusLabels] ?? newStatus;
+
   if (!allowed.includes(newStatus as any)) {
-    throw new AppError(409, "INVALID_TRANSITION", `Não é possível transição de ${contract.status} para ${newStatus}.`);
+    throw new AppError(
+      409,
+      "INVALID_TRANSITION",
+      `Não é possível mudar o contrato de ${currentLabel} para ${nextLabel}.`,
+    );
   }
 
+  const requiredActor = TRANSITION_ACTORS[`${contract.status}->${newStatus}`];
+
+  if (requiredActor === "client" && contract.clientId !== userId) {
+    throw new AppError(403, "FORBIDDEN", "Apenas o cliente pode realizar esta ação.");
+  }
+
+  if (requiredActor === "freelancer" && contract.freelancerId !== userId) {
+    throw new AppError(403, "FORBIDDEN", "Apenas o freelancer pode realizar esta ação.");
+  }
+
+  // Completion releases the escrowed money to the freelancer and closes the project.
+  if (newStatus === "COMPLETED") {
+    await release(contractId, userId);
+    return (await getContractById(contractId, userId))!;
+  }
+
+  // Cancelling a funded contract returns the escrowed money to the client.
+  if (newStatus === "CANCELLED" && contract.status === "FUNDED") {
+    await refund(contractId, userId);
+    return (await getContractById(contractId, userId))!;
+  }
+
+  // Funding holds the money in escrow so it cannot be spent twice.
+  if (newStatus === "FUNDED") {
+    const funded = await prisma.$transaction(async (tx) => {
+      const wallet = await tx.wallet.findUnique({
+        where: { userId: contract.clientId },
+        select: { balanceCents: true },
+      });
+
+      if (!wallet || wallet.balanceCents < contract.amountCents) {
+        throw new AppError(
+          400,
+          "INSUFFICIENT_FUNDS",
+          "Saldo insuficiente para bloquear o pagamento. Deposite na sua carteira primeiro.",
+        );
+      }
+
+      // Conditional on the current status so two concurrent requests cannot
+      // move the contract and charge the wallet twice.
+      const moved = await tx.contract.updateMany({
+        where: { id: contractId, status: contract.status },
+        data: { status: "FUNDED" },
+      });
+
+      if (moved.count === 0) {
+        throw new AppError(409, "CONFLICT", "O status do contrato já foi alterado.");
+      }
+
+      const debited = await tx.wallet.updateMany({
+        where: {
+          userId: contract.clientId,
+          balanceCents: { gte: contract.amountCents },
+        },
+        data: { balanceCents: { decrement: contract.amountCents } },
+      });
+
+      if (debited.count === 0) {
+        throw new AppError(
+          400,
+          "INSUFFICIENT_FUNDS",
+          "Saldo insuficiente para bloquear o pagamento. Deposite na sua carteira primeiro.",
+        );
+      }
+
+      await tx.transaction.create({
+        data: {
+          userId: contract.clientId,
+          contractId,
+          type: "ESCROW",
+          amountCents: contract.amountCents,
+          description: `Valor bloqueado — ${contract.project.title}`,
+        },
+      });
+
+      return tx.contract.findUnique({
+        where: { id: contractId },
+        select: contractDetailSelect,
+      });
+    });
+
+    if (!funded) {
+      throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+    }
+
+    return toDetail(funded);
+  }
+
+  const now = new Date();
   const data: any = { status: newStatus };
 
-  // Track revisions used when going back to IN_PROGRESS from REVISION
-  if (newStatus === "IN_PROGRESS" && contract.status === "REVISION") {
-    data.revisionsUsed = (contract.revisionsUsed ?? 0) + 1;
+  if (newStatus === "DELIVERED") {
+    data.deliveredAt = now;
+    data.autoApproveAt = addDays(now, AUTO_APPROVE_DAYS);
   }
 
-  const updated = await prisma.contract.update({
-    where: { id: contractId },
-    data,
-    select: contractDetailSelect,
+  if (newStatus === "REVISION") {
+    data.autoApproveAt = null;
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    // Conditional on the current status so two concurrent transitions cannot
+    // both succeed (for example, delivering twice).
+    const moved = await tx.contract.updateMany({
+      where: { id: contractId, status: contract.status },
+      data,
+    });
+
+    if (moved.count === 0) {
+      throw new AppError(409, "CONFLICT", "O status do contrato já foi alterado.");
+    }
+
+    const result = await tx.contract.findUnique({
+      where: { id: contractId },
+      select: contractDetailSelect,
+    });
+
+    // Once the freelancer accepts, the other proposals for this project are declined.
+    if (contract.status === "PENDING_ACCEPTANCE" && newStatus === "AWAITING_DEPOSIT") {
+      await tx.proposal.updateMany({
+        where: {
+          projectId: contract.projectId,
+          id: { not: contract.proposalId },
+          status: "PENDING",
+        },
+        data: { status: "REJECTED" },
+      });
+    }
+
+    // Reopen the project when a contract is cancelled before any money is held.
+    if (
+      (contract.status === "PENDING_ACCEPTANCE" ||
+        contract.status === "AWAITING_DEPOSIT") &&
+      newStatus === "CANCELLED"
+    ) {
+      const declinedByFreelancer = userId === contract.freelancerId;
+
+      await tx.proposal.update({
+        where: { id: contract.proposalId },
+        data: { status: declinedByFreelancer ? "REJECTED" : "PENDING" },
+      });
+
+      await tx.project.update({
+        where: { id: contract.projectId },
+        data: { status: "OPEN" },
+      });
+    }
+
+    if (!result) {
+      throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+    }
+
+    return result;
   });
 
   return toDetail(updated);
@@ -189,16 +408,34 @@ export async function submitDelivery(contractId: string, freelancerId: string) {
     throw new AppError(409, "CONFLICT", "Apenas contratos em andamento podem ser entregues.");
   }
 
-  const updated = await prisma.contract.update({
+  const now = new Date();
+
+  const moved = await prisma.contract.updateMany({
+    where: { id: contractId, status: "IN_PROGRESS" },
+    data: {
+      status: "DELIVERED",
+      deliveredAt: now,
+      autoApproveAt: addDays(now, AUTO_APPROVE_DAYS),
+    },
+  });
+
+  if (moved.count === 0) {
+    throw new AppError(409, "CONFLICT", "O status do contrato já foi alterado.");
+  }
+
+  const updated = await prisma.contract.findUnique({
     where: { id: contractId },
-    data: { status: "DELIVERED", deliveredAt: new Date() },
     select: contractDetailSelect,
   });
+
+  if (!updated) {
+    throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+  }
 
   return toDetail(updated);
 }
 
-/** Client approves delivery (marks contract COMPLETED). */
+/** Client approves delivery, releasing the escrowed payment. */
 export async function approveDelivery(contractId: string, clientId: string) {
   const contract = await prisma.contract.findUnique({
     where: { id: contractId },
@@ -209,17 +446,13 @@ export async function approveDelivery(contractId: string, clientId: string) {
     throw new AppError(403, "FORBIDDEN", "Apenas o cliente pode aprovar a entrega.");
   }
 
-  if (contract.status !== "DELIVERED") {
+  if (contract.status !== "DELIVERED" && contract.status !== "REVISION") {
     throw new AppError(409, "CONFLICT", "Apenas entregas pendentes podem ser aprovadas.");
   }
 
-  const updated = await prisma.contract.update({
-    where: { id: contractId },
-    data: { status: "COMPLETED", approvedAt: new Date() },
-    select: contractDetailSelect,
-  });
+  await release(contractId, clientId);
 
-  return toDetail(updated);
+  return (await getContractById(contractId, clientId))!;
 }
 
 /** Client requests revision. */
@@ -237,40 +470,41 @@ export async function requestRevision(contractId: string, clientId: string) {
     throw new AppError(409, "CONFLICT", "Apenas entregas pendentes podem solicitar revisão.");
   }
 
-  const updated = await prisma.contract.update({
+  const moved = await prisma.contract.updateMany({
+    where: { id: contractId, status: "DELIVERED" },
+    data: { status: "REVISION", autoApproveAt: null },
+  });
+
+  if (moved.count === 0) {
+    throw new AppError(409, "CONFLICT", "Este contrato não está mais aguardando revisão.");
+  }
+
+  const updated = await prisma.contract.findUnique({
     where: { id: contractId },
-    data: { status: "REVISION" },
     select: contractDetailSelect,
   });
+
+  if (!updated) {
+    throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+  }
 
   return toDetail(updated);
 }
 
-/** Cancel a contract (client only, must be AWAITING_DEPOSIT or FUNDED). */
-export async function cancelContract(contractId: string, clientId: string) {
-  const contract = await prisma.contract.findUnique({
-    where: { id: contractId },
-    select: { clientId: true, status: true },
-  });
-
-  if (!contract || contract.clientId !== clientId) {
-    throw new AppError(403, "FORBIDDEN", "Apenas o cliente pode cancelar o contrato.");
-  }
-
-  if (contract.status !== "AWAITING_DEPOSIT" && contract.status !== "FUNDED") {
-    throw new AppError(409, "CONFLICT", "Contratos em andamento não podem ser cancelados diretamente.");
-  }
-
-  const updated = await prisma.contract.update({
-    where: { id: contractId },
-    data: { status: "CANCELLED" },
-    select: contractDetailSelect,
-  });
-
-  return toDetail(updated);
+/** Cancels a contract that has not started yet (client or freelancer when pending). */
+export async function cancelContract(contractId: string, userId: string) {
+  return updateContractStatus(userId, contractId, "CANCELLED");
 }
 
-/** Write or update a review for a completed contract. */
+/** Opens a dispute so the platform can mediate. */
+export async function openDispute(contractId: string, userId: string) {
+  return updateContractStatus(userId, contractId, "DISPUTED");
+}
+
+/**
+ * Write or update a review for a completed contract.
+ * Both the client and the freelancer can review their counterpart.
+ */
 export async function writeReview(
   userId: string,
   contractId: string,
@@ -282,8 +516,6 @@ export async function writeReview(
       status: true,
       clientId: true,
       freelancerId: true,
-      client: { select: { id: true } },
-      freelancer: { select: { id: true } },
     },
   });
 
@@ -291,38 +523,95 @@ export async function writeReview(
     throw new AppError(409, "CONFLICT", "Apenas contratos concluídos podem receber avaliações.");
   }
 
-  // Only the non-freelayer (client) can write the review
-  const reviewerId = contract.clientId;
-  if (reviewerId !== userId) {
-    throw new AppError(403, "FORBIDDEN", "Apenas o cliente pode avaliar.");
+  let targetId: string;
+
+  if (userId === contract.clientId) {
+    targetId = contract.freelancerId;
+  } else if (userId === contract.freelancerId) {
+    targetId = contract.clientId;
+  } else {
+    throw new AppError(403, "FORBIDDEN", "Apenas as partes do contrato podem avaliar.");
   }
 
   const existing = await prisma.review.findFirst({
-    where: { contractId },
+    where: { contractId, authorId: userId },
   });
 
   if (existing) {
-    throw new AppError(409, "CONFLICT", "Esta avaliação já existe.");
+    throw new AppError(409, "CONFLICT", "Você já avaliou este contrato.");
   }
 
-  const review = await prisma.review.create({
+  return prisma.review.create({
     data: {
       contractId,
-      authorId: reviewerId,
-      targetId: contract.freelancerId,
+      authorId: userId,
+      targetId,
       rating: input.rating,
       comment: input.comment ?? null,
     },
   });
-
-  return review;
 }
 
-/** Get review for a contract (if exists). */
-export async function getReviewForContract(contractId: string) {
-  const review = await prisma.review.findFirst({
-    where: { contractId },
+/** Get every review written for a contract (only the participants can read them). */
+export async function getReviewsForContract(contractId: string, userId: string) {
+  const contract = await prisma.contract.findUnique({
+    where: { id: contractId },
+    select: { clientId: true, freelancerId: true },
   });
 
-  return review;
+  if (!contract) {
+    throw new AppError(404, "NOT_FOUND", "Contrato não encontrado.");
+  }
+
+  if (contract.clientId !== userId && contract.freelancerId !== userId) {
+    throw new AppError(403, "FORBIDDEN", "Acesso negado.");
+  }
+
+  const reviews = await prisma.review.findMany({
+    where: { contractId },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      contractId: true,
+      authorId: true,
+      targetId: true,
+      rating: true,
+      comment: true,
+      createdAt: true,
+    },
+  });
+
+  return reviews.map((review) => ({
+    ...review,
+    createdAt: review.createdAt.toISOString(),
+  }));
+}
+
+/**
+ * Approves overdue deliveries automatically (semi-automatic completion).
+ * If the release cannot happen, the contract is sent to dispute for human review.
+ */
+export async function finalizeOverdueContracts() {
+  const overdue = await prisma.contract.findMany({
+    where: {
+      status: "DELIVERED",
+      autoApproveAt: { lte: new Date() },
+    },
+    select: { id: true, clientId: true },
+  });
+
+  for (const contract of overdue) {
+    try {
+      await release(contract.id, contract.clientId);
+    } catch (error) {
+      console.error(`Falha ao finalizar automaticamente o contrato ${contract.id}`, error);
+
+      await prisma.contract
+        .update({
+          where: { id: contract.id },
+          data: { status: "DISPUTED", autoApproveAt: null },
+        })
+        .catch(() => undefined);
+    }
+  }
 }

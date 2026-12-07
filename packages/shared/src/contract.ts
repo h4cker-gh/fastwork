@@ -2,33 +2,39 @@
 import { z } from "zod";
 
 export const CONTRACT_STATUSES = [
+  "PENDING_ACCEPTANCE",
   "AWAITING_DEPOSIT",
   "FUNDED",
   "IN_PROGRESS",
   "DELIVERED",
   "REVISION",
+  "DISPUTED",
   "COMPLETED",
   "CANCELLED",
 ] as const;
 export type ContractStatus = (typeof CONTRACT_STATUSES)[number];
 
 export const contractStatusLabels: Record<ContractStatus, string> = {
+  PENDING_ACCEPTANCE: "Aguardando aceite do freelancer",
   AWAITING_DEPOSIT: "Aguardando depósito",
   FUNDED: "Financeiro bloqueado",
   IN_PROGRESS: "Em andamento",
   DELIVERED: "Entregue",
   REVISION: "Em revisão",
+  DISPUTED: "Em disputa",
   COMPLETED: "Concluído",
   CANCELLED: "Cancelado",
 };
 
 // Contract status transition rules
 export const CONTRACT_TRANSITIONS: Record<ContractStatus, ContractStatus[]> = {
+  PENDING_ACCEPTANCE: ["AWAITING_DEPOSIT", "CANCELLED"],
   AWAITING_DEPOSIT: ["FUNDED", "CANCELLED"],
   FUNDED: ["IN_PROGRESS", "CANCELLED"],
-  IN_PROGRESS: ["DELIVERED", "REVISION"],
-  DELIVERED: ["COMPLETED", "REVISION"],
-  REVISION: ["IN_PROGRESS", "COMPLETED"],
+  IN_PROGRESS: ["DELIVERED", "DISPUTED"],
+  DELIVERED: ["COMPLETED", "REVISION", "DISPUTED"],
+  REVISION: ["IN_PROGRESS", "COMPLETED", "DISPUTED"],
+  DISPUTED: [],
   COMPLETED: [],
   CANCELLED: [],
 };
@@ -44,6 +50,14 @@ export const reviewSchema = z.object({
 });
 
 export type ReviewInput = z.infer<typeof reviewSchema>;
+
+export const disputeResolutionSchema = z.object({
+  resolution: z.enum(["RELEASE", "REFUND"], {
+    errorMap: () => ({ message: "Escolha liberar o pagamento ou reembolsar o cliente." }),
+  }),
+});
+
+export type DisputeResolutionInput = z.infer<typeof disputeResolutionSchema>;
 
 export type ContractListItem = {
   id: string;
@@ -70,6 +84,7 @@ export type ContractDetail = {
   deadline: string;
   deliveredAt: string | null;
   approvedAt: string | null;
+  autoApproveAt: string | null;
   revisionsUsed: number;
   createdAt: string;
   updatedAt: string;

@@ -106,7 +106,8 @@ export function ContractDetailPage() {
           {contract.status === "COMPLETED" && (
             <ContractReviewSection
               contractId={contract.id}
-              canWrite={isClient}
+              currentUserId={user?.id}
+              canWrite={Boolean(isClient || isFreelancer)}
               partnerName={partner.name}
             />
           )}
@@ -144,6 +145,7 @@ export function ContractDetailPage() {
             contract={contract}
             isClient={Boolean(isClient)}
             isFreelancer={Boolean(isFreelancer)}
+            isAdmin={user?.role === "ADMIN"}
             onUpdated={handleUpdated}
           />
 
@@ -165,6 +167,14 @@ export function ContractDetailPage() {
                   <dt className="text-muted-foreground">Entregue em</dt>
                   <dd className="font-medium text-foreground">
                     {formatDate(contract.deliveredAt)}
+                  </dd>
+                </div>
+              )}
+              {contract.autoApproveAt && contract.status === "DELIVERED" && (
+                <div className="flex items-center justify-between gap-4">
+                  <dt className="text-muted-foreground">Aprovação automática</dt>
+                  <dd className="font-medium text-foreground">
+                    {formatDate(contract.autoApproveAt)}
                   </dd>
                 </div>
               )}

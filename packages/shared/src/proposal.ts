@@ -1,5 +1,6 @@
 // Made by Hexo
 import { z } from "zod";
+import { MAX_MONEY_CENTS } from "./limits";
 
 export const PROPOSAL_STATUSES = [
   "PENDING",
@@ -13,7 +14,7 @@ export const createProposalSchema = z.object({
     .number()
     .int()
     .min(100, "O valor deve ser de pelo menos R$ 1,00.")
-    .max(10_000_000_000, "O valor excede o limite máximo."),
+    .max(MAX_MONEY_CENTS, "O valor excede o limite máximo permitido."),
   message: z
     .string()
     .trim()

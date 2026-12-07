@@ -7,6 +7,8 @@ import { Alert } from "../../../components/ui/Alert";
 import { Avatar } from "../../../components/ui/Avatar";
 import { Button } from "../../../components/ui/Button";
 import { EmptyState } from "../../../components/ui/EmptyState";
+import { OwnershipBadge } from "../../../components/ui/OwnershipBadge";
+import { showToast } from "../../../components/ui/Toast";
 import { ApiError, apiRequest } from "../../../lib/api";
 import { cn } from "../../../lib/cn";
 import { formatCents, formatDate } from "../../../lib/formatters";
@@ -45,17 +47,24 @@ export function ProposalList({
     },
     onSuccess: (contract) => {
       void queryClient.invalidateQueries({ queryKey: ["proposals"] });
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       if (projectId) {
         void queryClient.invalidateQueries({ queryKey: ["project", projectId] });
       }
+      showToast({
+        variant: "success",
+        title: "Proposta aceita",
+        description: "O contrato foi criado e já está disponível.",
+      });
       navigate(`/contratos/${contract.id}`);
     },
     onError: (mutationError) => {
-      setError(
+      const message =
         mutationError instanceof ApiError
           ? mutationError.message
-          : "Não foi possível aceitar a proposta.",
-      );
+          : "Não foi possível aceitar a proposta.";
+      setError(message);
+      showToast({ variant: "error", title: "Falha ao aceitar proposta", description: message });
     },
   });
 
@@ -64,13 +73,16 @@ export function ProposalList({
       apiRequest<void>(`/proposals/${proposalId}/reject`, { method: "POST" }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["proposals"] });
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      showToast({ variant: "success", title: "Proposta rejeitada" });
     },
     onError: (mutationError) => {
-      setError(
+      const message =
         mutationError instanceof ApiError
           ? mutationError.message
-          : "Não foi possível rejeitar a proposta.",
-      );
+          : "Não foi possível rejeitar a proposta.";
+      setError(message);
+      showToast({ variant: "error", title: "Falha ao rejeitar proposta", description: message });
     },
   });
 
@@ -79,13 +91,16 @@ export function ProposalList({
       apiRequest<void>(`/proposals/${proposalId}`, { method: "DELETE" }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["proposals"] });
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      showToast({ variant: "success", title: "Proposta removida" });
     },
     onError: (mutationError) => {
-      setError(
+      const message =
         mutationError instanceof ApiError
           ? mutationError.message
-          : "Não foi possível deletar a proposta.",
-      );
+          : "Não foi possível deletar a proposta.";
+      setError(message);
+      showToast({ variant: "error", title: "Falha ao remover proposta", description: message });
     },
   });
 
@@ -106,9 +121,18 @@ export function ProposalList({
 
       {proposals.map((proposal) => {
         const status = proposalStatus(proposal.status);
+        const isOwn = proposal.freelancer.id === user?.id;
 
         return (
-          <article key={proposal.id} className="rounded-2xl border border-border bg-card p-5">
+          <article
+            key={proposal.id}
+            className={cn(
+              "rounded-2xl border bg-card p-5",
+              isOwn
+                ? "border-primary/50 bg-gradient-to-br from-primary/10 via-card to-card shadow-[0_0_0_1px_rgba(35,86,232,0.22)]"
+                : "border-border",
+            )}
+          >
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex min-w-0 items-start gap-3">
                 <Avatar
@@ -118,7 +142,7 @@ export function ProposalList({
                 />
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-foreground">
-                    {proposal.freelancer.name}
+                    {isOwn ? "Você" : proposal.freelancer.name}
                   </p>
                   <p className="text-sm tabular-nums text-muted-foreground">
                     {formatCents(proposal.priceCents)} · {proposal.estimatedDays} dias
@@ -130,14 +154,17 @@ export function ProposalList({
                   )}
                 </div>
               </div>
-              <span
-                className={cn(
-                  "shrink-0 self-start rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset",
-                  status.className,
-                )}
-              >
-                {status.label}
-              </span>
+              <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                {isOwn && <OwnershipBadge kind="proposal" />}
+                <span
+                  className={cn(
+                    "rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset",
+                    status.className,
+                  )}
+                >
+                  {status.label}
+                </span>
+              </div>
             </div>
 
             <p className="mt-4 whitespace-pre-line break-words text-sm leading-6 text-muted-foreground">

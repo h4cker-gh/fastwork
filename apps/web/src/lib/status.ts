@@ -20,11 +20,13 @@ export const proposalStatusLabels: Record<ProposalStatus, string> = {
 };
 
 export const contractStatusClasses: Record<ContractStatus, string> = {
+  PENDING_ACCEPTANCE: "bg-info/15 text-info ring-info/25",
   AWAITING_DEPOSIT: "bg-warning/15 text-warning ring-warning/25",
   FUNDED: "bg-info/15 text-info ring-info/25",
   IN_PROGRESS: "bg-primary/15 text-primary ring-primary/25",
   DELIVERED: "bg-info/15 text-info ring-info/25",
   REVISION: "bg-warning/15 text-warning ring-warning/25",
+  DISPUTED: "bg-danger/15 text-danger ring-danger/25",
   COMPLETED: "bg-success/15 text-success ring-success/25",
   CANCELLED: "bg-danger/15 text-danger ring-danger/25",
 };

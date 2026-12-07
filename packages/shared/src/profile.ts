@@ -1,5 +1,6 @@
 // Made by Hexo
 import { z } from "zod";
+import { NAME_PATTERN, NAME_PATTERN_MESSAGE } from "./auth";
 
 export const MAX_SKILLS = 10;
 export const MAX_SKILL_LENGTH = 30;
@@ -11,7 +12,8 @@ export const updateProfileSchema = z.object({
     .string()
     .trim()
     .min(2, "Informe seu nome completo.")
-    .max(80, "O nome deve ter no máximo 80 caracteres."),
+    .max(80, "O nome deve ter no máximo 80 caracteres.")
+    .regex(NAME_PATTERN, NAME_PATTERN_MESSAGE),
   bio: z
     .string()
     .trim()

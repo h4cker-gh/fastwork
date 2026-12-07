@@ -8,11 +8,11 @@ import { ListSkeleton } from "../components/ui/ListSkeleton";
 import { ReviewContractCard } from "../features/reviews/components/ReviewContractCard";
 import { apiRequest } from "../lib/api";
 
-/** Client-side reviews of completed contracts. */
+/** Reviews of completed contracts, for both clients and freelancers. */
 export function ReviewsPage() {
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["contracts", "client"],
-    queryFn: () => apiRequest<{ contracts: ContractListItem[] }>("/contracts?role=client"),
+    queryKey: ["contracts", "reviews"],
+    queryFn: () => apiRequest<{ contracts: ContractListItem[] }>("/contracts"),
   });
 
   const completed =
@@ -22,7 +22,7 @@ export function ReviewsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Avaliações"
-        description="Avalie os freelancers dos seus contratos concluídos e ajude outros clientes."
+        description="Avalie as pessoas com quem você fechou contratos concluídos, como cliente ou freelancer."
       />
 
       {isLoading ? (
@@ -42,7 +42,7 @@ export function ReviewsPage() {
         <EmptyState
           icon={Star}
           title="Nenhum contrato concluído"
-          description="Quando um contrato como cliente for concluído, você poderá avaliar o freelancer aqui."
+          description="Quando um contrato seu for concluído, você poderá avaliar a outra pessoa aqui."
         />
       ) : (
         <div className="space-y-4">

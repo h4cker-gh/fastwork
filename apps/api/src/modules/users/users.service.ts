@@ -12,7 +12,6 @@ const publicProfileSelect = {
   role: true,
   bio: true,
   avatarUrl: true,
-  email: true,
   skills: true,
   createdAt: true,
 } as const;
@@ -95,7 +94,6 @@ export async function getPublicProfile(userId: string): Promise<PublicProfile | 
     role: user.role as PublicProfile["role"],
     bio: user.bio,
     avatarUrl: user.avatarUrl,
-    email: user.email,
     skills: splitSkills(user.skills),
     createdAt: user.createdAt.toISOString(),
     completedProjects: completedProjectsCount,

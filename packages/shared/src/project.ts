@@ -1,5 +1,6 @@
 // Made by Hexo
 import { z } from "zod";
+import { MAX_MONEY_CENTS, MAX_PAGE } from "./limits";
 
 export const createProjectSchema = z.object({
   title: z
@@ -21,7 +22,7 @@ export const createProjectSchema = z.object({
     .number()
     .int()
     .min(100, "O orçamento deve ser de pelo menos R$ 1,00.")
-    .max(10_000_000_000, "O orçamento excede o limite máximo."),
+    .max(MAX_MONEY_CENTS, "O orçamento excede o limite máximo permitido."),
   deadline: z.coerce.date(),
 });
 
@@ -50,7 +51,7 @@ export const updateProjectSchema = z.object({
     .number()
     .int()
     .min(100, "O orçamento deve ser de pelo menos R$ 1,00.")
-    .max(10_000_000_000, "O orçamento excede o limite máximo.")
+    .max(MAX_MONEY_CENTS, "O orçamento excede o limite máximo permitido.")
     .optional(),
   deadline: z.coerce.date().optional(),
 });
@@ -61,7 +62,12 @@ export const projectFiltersSchema = z.object({
   category: z.string().trim().max(60).optional(),
   status: z.string().trim().max(20).optional(),
   sortBy: z.enum(["newest", "deadline", "budget"]).optional(),
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce
+    .number()
+    .int()
+    .min(1, "A página deve ser maior que zero.")
+    .max(MAX_PAGE, "Número de página inválido.")
+    .default(1),
   limit: z.coerce.number().int().min(1).max(50).default(10),
 });
 

@@ -48,7 +48,7 @@ function toListItem(project: any): ProjectListItem {
 function toDetail(project: any): ProjectDetail {
   const base = toListItem(project);
 
-  if (project.contract) {
+  if (project.contract && project.contract.status !== "CANCELLED") {
     return {
       ...base,
       freelancer: {
@@ -82,6 +82,7 @@ export async function createProject(
       client: { select: { id: true, name: true, avatarUrl: true } },
       contract: {
         select: {
+          status: true,
           freelancer: { select: { id: true, name: true, avatarUrl: true } },
         },
       },
@@ -145,6 +146,7 @@ export async function getProjectWithDetails(projectId: string): Promise<ProjectD
       ...projectListItemSelect,
       contract: {
         select: {
+          status: true,
           freelancer: { select: { id: true, name: true, avatarUrl: true } },
         },
       },
@@ -195,6 +197,7 @@ export async function updateProject(
       client: { select: { id: true, name: true, avatarUrl: true } },
       contract: {
         select: {
+          status: true,
           freelancer: { select: { id: true, name: true, avatarUrl: true } },
         },
       },
@@ -234,6 +237,7 @@ export async function getMyProjects(userId: string) {
       ...projectListItemSelect,
       contract: {
         select: {
+          status: true,
           freelancer: { select: { id: true, name: true, avatarUrl: true } },
         },
       },
@@ -259,7 +263,11 @@ export async function updateProjectStatus(
     throw new AppError(404, "NOT_FOUND", "Projeto não encontrado.");
   }
 
-  const { PROJECT_TRANSITIONS, PROJECT_STATUSES } = await import("@fastwork/shared");
+  if (project.clientId !== userId) {
+    throw new AppError(403, "FORBIDDEN", "Apenas o dono do projeto pode alterar o status.");
+  }
+
+  const { PROJECT_TRANSITIONS } = await import("@fastwork/shared");
 
   const currentStatus = project.status as keyof typeof PROJECT_TRANSITIONS;
   const allowed = PROJECT_TRANSITIONS[currentStatus] ?? [];
@@ -278,6 +286,7 @@ export async function updateProjectStatus(
       client: { select: { id: true, name: true, avatarUrl: true } },
       contract: {
         select: {
+          status: true,
           freelancer: { select: { id: true, name: true, avatarUrl: true } },
         },
       },

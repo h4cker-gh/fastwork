@@ -10,6 +10,7 @@ const metaByType: Record<string, TransactionMeta> = {
   DEPOSIT: { label: "Depósito", icon: ArrowDownLeft, isCredit: true },
   RELEASE: { label: "Liberação recebida", icon: ArrowUpRight, isCredit: true },
   PAYMENT: { label: "Pagamento enviado", icon: ArrowUpRight, isCredit: false },
+  ESCROW: { label: "Valor bloqueado", icon: ArrowUpRight, isCredit: false },
   REFUND: { label: "Reembolso", icon: ArrowDownLeft, isCredit: true },
 };
 

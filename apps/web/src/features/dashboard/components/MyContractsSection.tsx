@@ -23,10 +23,10 @@ export function MyContractsSection({ title, description, status, icon: Icon }: M
   const { data, isLoading, error } = useQuery({
     queryKey: ["myContracts", status],
     queryFn: async () => {
-      const response = await apiRequest<{ contracts: ContractListItem[] }>(
-        `/contracts?status=${status}`
-      );
-      return response.contracts;
+      const response = await apiRequest<{ contracts: ContractListItem[] }>("/contracts");
+      return status
+        ? response.contracts.filter((contract) => contract.status === status)
+        : response.contracts;
     },
   });
 

@@ -103,6 +103,15 @@ export function LoginPage() {
           showPasswordToggle
         />
 
+        <div className="-mt-2 text-right">
+          <Link
+            to="/recuperar-senha"
+            className="text-sm font-medium text-primary transition-colors hover:text-primary/90"
+          >
+            Esqueci minha senha
+          </Link>
+        </div>
+
         {errorMessage && <Alert>{errorMessage}</Alert>}
 
         <Button type="submit" className="w-full" isLoading={isSubmitting}>

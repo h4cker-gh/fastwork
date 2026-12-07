@@ -7,6 +7,9 @@ import { useState } from "react";
 import { Alert } from "../../../components/ui/Alert";
 import { Avatar } from "../../../components/ui/Avatar";
 import { Button } from "../../../components/ui/Button";
+import { OwnershipBadge } from "../../../components/ui/OwnershipBadge";
+import { showToast } from "../../../components/ui/Toast";
+import { ApiError } from "../../../lib/api";
 import { cn } from "../../../lib/cn";
 import { formatCents, formatDate } from "../../../lib/formatters";
 import { projectStatus } from "../../../lib/status";
@@ -24,15 +27,35 @@ export function ProjectDetailHeader({ project, isClient, onDeleted }: ProjectDet
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDelete = async () => {
-    await apiRequest(`/projects/${project.id}`, {
-      method: "DELETE",
-    });
-    queryClient.invalidateQueries({ queryKey: ["projects"] });
-    queryClient.invalidateQueries({ queryKey: ["myProjects"] });
-    navigate("/projetos");
-    onDeleted?.();
+    setIsDeleting(true);
+
+    try {
+      await apiRequest(`/projects/${project.id}`, {
+        method: "DELETE",
+      });
+      showToast({
+        variant: "success",
+        title: "Projeto excluído",
+        description: "O projeto foi removido com sucesso.",
+      });
+      void queryClient.invalidateQueries({ queryKey: ["projects"] });
+      void queryClient.invalidateQueries({ queryKey: ["myProjects"] });
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      navigate("/projetos");
+      onDeleted?.();
+    } catch (error) {
+      showToast({
+        variant: "error",
+        title: "Não foi possível excluir",
+        description:
+          error instanceof ApiError ? error.message : "Tente novamente em instantes.",
+      });
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -56,6 +79,7 @@ export function ProjectDetailHeader({ project, isClient, onDeleted }: ProjectDet
             >
               {status.label}
             </span>
+            {isClient && <OwnershipBadge kind="project" />}
             <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
               <Tag className="h-4 w-4" aria-hidden="true" />
               {project.category}
@@ -117,6 +141,7 @@ export function ProjectDetailHeader({ project, isClient, onDeleted }: ProjectDet
               size="sm"
               variant="secondary"
               onClick={handleDelete}
+              isLoading={isDeleting}
             >
               Deletar projeto
             </Button>

@@ -1,5 +1,6 @@
 // Made by Hexo
 import type { ErrorRequestHandler } from "express";
+import { Prisma } from "@prisma/client";
 import { ZodError } from "zod";
 import { AppError } from "../lib/errors";
 
@@ -51,6 +52,8 @@ export const errorHandler: ErrorRequestHandler = (error, _request, response, _ne
     return;
   }
 
+  // Body-parser errors must be handled before the generic overflow check: its
+  // "request entity too large" message would otherwise be mistaken for a number.
   const bodyParserType = getBodyParserType(error);
 
   if (bodyParserType === "entity.too.large") {
@@ -65,6 +68,49 @@ export const errorHandler: ErrorRequestHandler = (error, _request, response, _ne
       error: {
         code: "UNSUPPORTED_MEDIA_TYPE",
         message: "Envie uma imagem PNG, JPEG ou WebP.",
+      },
+    });
+    return;
+  }
+
+  // Turns common database problems into safe, user-facing responses instead of a 500.
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === "P2025") {
+      response.status(404).json({
+        error: { code: "NOT_FOUND", message: "Registro não encontrado." },
+      });
+      return;
+    }
+
+    if (error.code === "P2002") {
+      response.status(409).json({
+        error: { code: "CONFLICT", message: "Este registro já existe." },
+      });
+      return;
+    }
+
+    const valueLimitCodes = new Set(["P2000", "P2003", "P2004", "P2020", "P2033"]);
+
+    if (valueLimitCodes.has(error.code)) {
+      response.status(400).json({
+        error: {
+          code: "INVALID_INPUT",
+          message: "Um dos valores informados está fora do limite permitido.",
+        },
+      });
+      return;
+    }
+  }
+
+  // Prisma can surface numeric overflow as an unknown request error on SQLite.
+  if (
+    error instanceof Error &&
+    /out of range|too large|overflow|does not fit/i.test(error.message)
+  ) {
+    response.status(400).json({
+      error: {
+        code: "INVALID_INPUT",
+        message: "Um dos valores informados é grande demais para ser processado.",
       },
     });
     return;

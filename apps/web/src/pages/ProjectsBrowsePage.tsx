@@ -6,6 +6,7 @@ import { Button, ButtonLink } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ListSkeleton } from "../components/ui/ListSkeleton";
 import { PageHeader } from "../components/ui/PageHeader";
+import { useAuth } from "../features/auth/AuthContext";
 import { ProjectCard } from "../features/projects/components/ProjectCard";
 import { ProjectFilters } from "../features/projects/components/ProjectFilters";
 import { PROJECT_PAGE_SIZE } from "../features/projects/data";
@@ -18,6 +19,7 @@ type PaginatedProjects = {
 
 /** Browse page for open and in-progress projects. */
 export function ProjectsBrowsePage() {
+  const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [category, setCategory] = useState("Todos");
 
@@ -90,7 +92,7 @@ export function ProjectsBrowsePage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {projects.map((project) => (
-            <ProjectCard key={project.id} project={project} />
+            <ProjectCard key={project.id} project={project} currentUserId={user?.id} />
           ))}
         </div>
       )}

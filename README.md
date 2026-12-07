@@ -89,10 +89,34 @@ npm run db:seed
 npm run dev
 ```
 
-- Frontend: <http://localhost:5173> (Vite prints the actual URL if the port is busy)
+- Frontend: <http://localhost:5174> (Vite prints the actual URL if the port is busy)
 - API: <http://localhost:3333/api>
 
 `npm install` runs `prisma generate` automatically through the root `postinstall` script.
+
+### Testing from another device on the same network
+
+Both servers listen on all network interfaces, so other devices on the private LAN can open the
+`Network` URL that Vite prints on startup, for example `http://192.168.0.10:5174`. All API calls
+go through the Vite proxy, so there is no extra CORS or cookie configuration.
+
+If other devices cannot connect, allow Node.js through the Windows Firewall for private networks
+(Windows usually shows a prompt the first time the dev server starts).
+
+Because every device goes through the Vite proxy, the API sees all requests coming from the host
+machine. When several people test at the same time, raise `AUTH_RATE_LIMIT_MAX` and
+`API_RATE_LIMIT_MAX` in `apps/api/.env` (the local development file already uses higher values).
+
+### Password reset
+
+The login screen links to `/recuperar-senha`. Reset tokens are random, single-use, stored only as a
+SHA-256 hash and expire after `PASSWORD_RESET_TTL_MINUTES`.
+
+- Configure `SMTP_HOST` (and credentials when needed) in `apps/api/.env` to send real emails.
+- Without SMTP, development prints the reset link to the API console. This is enough to test the
+  whole flow locally and on the LAN.
+- Set `APP_URL` to the address other testers use to open the app, otherwise email links point to
+  `localhost` on their own machine.
 
 ### Demo accounts
 
@@ -115,6 +139,15 @@ The API reads `apps/api/.env`.
 | `DATABASE_URL` | Yes | SQLite connection string, for example `file:./dev.db`. |
 | `JWT_SECRET` | Yes | Secret used to sign session tokens. Must have at least 32 characters. |
 | `UPLOADS_DIR` | No | Where uploaded avatars are stored. Defaults to `apps/api/uploads`. |
+| `AUTH_RATE_LIMIT_MAX` | No | Login/register attempts per IP every 15 minutes. Defaults to `5`. |
+| `API_RATE_LIMIT_MAX` | No | API requests per IP per hour. Defaults to `1000`. |
+| `APP_URL` | No | Public frontend URL used in password reset emails. Defaults to `http://localhost:5174`. |
+| `PASSWORD_RESET_TTL_MINUTES` | No | Lifetime of a password reset link. Defaults to `60`. |
+| `SMTP_HOST` | No | SMTP server. Without it, reset links are printed to the API console in development. |
+| `SMTP_PORT` | No | SMTP port. Defaults to `587`. |
+| `SMTP_SECURE` | No | `true` for implicit TLS (usually port 465). Defaults to `false`. |
+| `SMTP_USER` / `SMTP_PASS` | No | SMTP credentials when the server requires authentication. |
+| `SMTP_FROM` | No | Sender shown in reset emails. Defaults to `Fastwork <no-reply@fastwork.dev>`. |
 
 If you change `PORT`, update the proxy target in `apps/web/vite.config.ts`.
 
@@ -186,6 +219,8 @@ All current endpoints are under `/api`.
 | `POST` | `/auth/register` | Creates an account, wallet and session. |
 | `POST` | `/auth/login` | Validates credentials and starts a session. |
 | `POST` | `/auth/logout` | Clears the session cookie. |
+| `POST` | `/auth/forgot-password` | Sends a single-use password reset link when the email exists. |
+| `POST` | `/auth/reset-password` | Replaces the password using a valid reset token. |
 | `GET` | `/auth/me` | Returns the authenticated user. |
 | `PATCH` | `/users/me` | Updates the signed-in user's profile. |
 | `POST` | `/users/me/avatar` | Uploads an avatar (`image/png`, `image/jpeg` or `image/webp`, max 2 MB). |

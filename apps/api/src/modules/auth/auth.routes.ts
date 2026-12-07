@@ -1,6 +1,11 @@
 // Made by Hexo
 import { Router } from "express";
-import { loginSchema, registerSchema } from "@fastwork/shared";
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+} from "@fastwork/shared";
 import {
   createSessionToken,
   SESSION_COOKIE_NAME,
@@ -8,7 +13,13 @@ import {
 } from "../../lib/jwt";
 import { requireAuth } from "../../middleware/auth";
 import { authRateLimiter } from "../../middleware/rate-limiter";
-import { authenticateUser, getUserById, registerUser } from "./auth.service";
+import {
+  authenticateUser,
+  getUserById,
+  registerUser,
+  requestPasswordReset,
+  resetPassword,
+} from "./auth.service";
 
 export const authRouter = Router();
 
@@ -28,6 +39,22 @@ authRouter.post("/login", authRateLimiter, async (request, response) => {
 
   response.cookie(SESSION_COOKIE_NAME, token, sessionCookieOptions);
   response.json({ user });
+});
+
+authRouter.post("/forgot-password", authRateLimiter, async (request, response) => {
+  const input = forgotPasswordSchema.parse(request.body);
+  await requestPasswordReset(input);
+
+  response.status(202).json({
+    message: "Se este e-mail estiver cadastrado, enviaremos as instruções de recuperação.",
+  });
+});
+
+authRouter.post("/reset-password", authRateLimiter, async (request, response) => {
+  const input = resetPasswordSchema.parse(request.body);
+  await resetPassword(input);
+
+  response.json({ message: "Senha redefinida com sucesso. Você já pode entrar." });
 });
 
 authRouter.post("/logout", (_request, response) => {

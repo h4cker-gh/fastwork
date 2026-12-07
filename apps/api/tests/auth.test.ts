@@ -56,6 +56,25 @@ describe("POST /api/auth/register", () => {
     expect(response.body.error.code).toBe("EMAIL_IN_USE");
   });
 
+  it("accepts accented names", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({ ...validRegistration, name: "Gusthavo Henrick Araújo" })
+      .expect(201);
+
+    expect(response.body.user.name).toBe("Gusthavo Henrick Araújo");
+  });
+
+  it("rejects names with invalid characters", async () => {
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({ ...validRegistration, name: "Ana@Souza" })
+      .expect(400);
+
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(response.body.error.fields).toHaveProperty("name");
+  });
+
   it("returns field errors for invalid data", async () => {
     const response = await request(app)
       .post("/api/auth/register")

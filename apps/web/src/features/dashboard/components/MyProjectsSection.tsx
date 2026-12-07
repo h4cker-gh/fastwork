@@ -6,6 +6,7 @@ import { EmptyState } from "../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../components/ui/ListSkeleton";
 import { ProjectCard } from "../../../features/projects/components/ProjectCard";
 import { ReportButton } from "../../../features/reporting/components/ReportButton";
+import { useAuth } from "../../../features/auth/AuthContext";
 import { apiRequest } from "../../../lib/api";
 import { SECTION_COLORS } from "../../../lib/reporting";
 import { Link } from "react-router-dom";
@@ -18,13 +19,12 @@ type MyProjectsSectionProps = {
 };
 
 export function MyProjectsSection({ title, description, status, icon: Icon }: MyProjectsSectionProps) {
+  const { user } = useAuth();
   const { data, isLoading, error } = useQuery({
     queryKey: ["myProjects", status],
     queryFn: async () => {
-      const response = await apiRequest<{ projects: ProjectListItem[] }>(
-        `/projects?status=${status}`
-      );
-      return response.projects;
+      const response = await apiRequest<{ items: ProjectListItem[] }>("/projects/my");
+      return status ? response.items.filter((project) => project.status === status) : response.items;
     },
   });
 
@@ -91,7 +91,7 @@ export function MyProjectsSection({ title, description, status, icon: Icon }: My
       <div className="grid gap-4 sm:grid-cols-2">
         {projects.map((project) => (
           <div key={project.id} className="relative">
-            <ProjectCard project={project} />
+            <ProjectCard project={project} currentUserId={user?.id} />
             <div className="absolute top-3 right-3">
               <ReportButton type="project" id={project.id} variant="ghost" size="sm" />
             </div>

@@ -8,11 +8,13 @@ import type {
 import { apiRequest } from "../../lib/api";
 
 const ACTIVE_CONTRACT_STATUSES = new Set([
+  "PENDING_ACCEPTANCE",
   "AWAITING_DEPOSIT",
   "FUNDED",
   "IN_PROGRESS",
   "DELIVERED",
   "REVISION",
+  "DISPUTED",
 ]);
 
 /** Loads the aggregate data shown on the signed-in dashboard. */
