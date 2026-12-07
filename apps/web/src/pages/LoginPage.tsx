@@ -48,7 +48,7 @@ export function LoginPage() {
     } catch (error) {
       const message =
         error instanceof ApiError
-          ? error.message
+          ? error.getHumanReadableMessage()
           : "Não foi possível entrar. Tente novamente.";
       setErrorMessage(message);
       showToast({ variant: "error", title: "Erro no login", description: message });

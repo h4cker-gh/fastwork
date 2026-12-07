@@ -22,6 +22,27 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
+
+  getHumanReadableMessage(): string {
+    switch (this.status) {
+      case 401:
+        return "Autenticação falhou. Verifique seu e-mail e senha.";
+      case 403:
+        return "Acesso negado. Você não tem permissão para fazer isso.";
+      case 404:
+        return "Recurso não encontrado.";
+      case 429:
+        return "Muitas tentativas. Tente novamente mais tarde.";
+      case 500:
+        return "Erro interno do servidor. Tente novamente mais tarde.";
+      case 502:
+        return "Erro de gateway. O servidor está indisponível.";
+      case 503:
+        return "Serviço indisponível. Tente novamente mais tarde.";
+      default:
+        return this.message || "Ocorreu um erro desconhecido.";
+    }
+  }
 }
 
 /**
