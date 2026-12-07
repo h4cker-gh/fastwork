@@ -27,6 +27,7 @@ import { WalletPage } from "./pages/WalletPage";
 import { ReviewsPage } from "./pages/ReviewsPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { PixPage } from "./pages/PixPage";
+import { NubankSimulationPage } from "./components/nubank/NubankSimulationPage";
 import { AdminPage } from "./pages/AdminPage";
 
 export function App() {
@@ -65,6 +66,7 @@ export function App() {
           <Route path="/mensagens/:id" element={<MessageThreadPage />} />
           <Route path="/carteira" element={<WalletPage />} />
           <Route path="/pix" element={<PixPage />} />
+          <Route path="/nubank" element={<NubankSimulationPage />} />
           <Route path="/avaliacoes" element={<ReviewsPage />} />
           <Route path="/admin" element={<AdminPage />} />
         </Route>

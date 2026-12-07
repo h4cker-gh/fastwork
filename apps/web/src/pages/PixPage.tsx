@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Copy, QrCode, Zap } from "lucide-react";
+import { Copy, QrCode, Zap, ArrowRight } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/Card";
 import { Input } from "../components/ui/Input";
@@ -89,6 +89,27 @@ export function PixPage() {
           </div>
         }
       />
+
+      {/* Nubank Simulation Button */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-purple-600 to-purple-800 p-8 text-white shadow-xl">
+        <div className="absolute right-0 top-0 h-full w-1/3 bg-gradient-to-l from-white/10 to-transparent" />
+        <div className="relative z-10 flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="mb-2 text-2xl font-bold">Depósito Simulado</h2>
+            <p className="text-purple-100">
+              Simule o depósito usando o Nubank com dinheiro falso
+            </p>
+          </div>
+          <a
+            href="/nubank"
+            className="group flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-purple-700 transition-all hover:bg-purple-50 hover:shadow-lg hover:scale-105 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2"
+          >
+            <Zap className="h-5 w-5" />
+            <span>Depositar no Nubank</span>
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+          </a>
+        </div>
+      </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
