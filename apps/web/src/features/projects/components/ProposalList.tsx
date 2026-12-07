@@ -1,4 +1,4 @@
-import type { ProposalListItem } from "@fastwork/shared";
+import type { ProposalListItem, ProjectDetail } from "@fastwork/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, FileText, Trash2, XCircle, Zap } from "lucide-react";
 import { useState } from "react";
@@ -87,12 +87,29 @@ export function ProposalList({
   });
 
   const deleteProposal = useMutation({
-    mutationFn: (proposalId: string) =>
-      apiRequest<void>(`/proposals/${proposalId}`, { method: "DELETE" }),
-    onSuccess: () => {
+    mutationFn: async (proposalId: string) => {
+      try {
+        await apiRequest<void>(`/proposals/${proposalId}`, { method: "DELETE" });
+        return { success: true, proposalId };
+      } catch (error: any) {
+        // Se o projeto foi removido, continua com a remoção automática
+        if (error?.message?.includes("projeto foi removido") || error?.message?.includes("PROJECT_NOT_FOUND")) {
+          return { success: true, proposalId, projectRemoved: true };
+        }
+        throw error;
+      }
+    },
+    onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ["proposals"] });
       void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      showToast({ variant: "success", title: "Proposta removida" });
+      
+      if (result.projectRemoved) {
+        // Projeto foi removido, redireciona para a página do projeto
+        // que mostrará a mensagem de erro apropriada
+        void queryClient.invalidateQueries({ queryKey: ["project", result.proposalId] });
+      }
+      
+      showToast({ variant: "success", title: result.projectRemoved ? "Proposta removida" : "Proposta removida", description: result.projectRemoved ? "O projeto foi removido." : "" });
     },
     onError: (mutationError) => {
       const message =
@@ -213,14 +230,14 @@ export function ProposalList({
                     size="sm"
                     variant="ghost"
                     onClick={() => {
-                      if (window.confirm("Tem certeza que deseja deletar esta proposta?")) {
+                      if (window.confirm("Tem certeza que deseja remover esta proposta?")) {
                         deleteProposal.mutate(proposal.id);
                       }
                     }}
                     isLoading={deleteProposal.isPending}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    Deletar proposta
+                    Remover proposta
                   </Button>
                 </div>
               )}

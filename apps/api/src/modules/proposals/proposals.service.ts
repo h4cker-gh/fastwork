@@ -325,7 +325,7 @@ export async function rejectProposal(proposalId: string, clientId: string) {
 export async function deleteProposal(proposalId: string, freelancerId: string) {
   const proposal = await prisma.proposal.findUnique({
     where: { id: proposalId },
-    select: { freelancerId: true, status: true },
+    select: { freelancerId: true, status: true, projectId: true },
   });
 
   if (!proposal) {
@@ -338,6 +338,20 @@ export async function deleteProposal(proposalId: string, freelancerId: string) {
 
   if (proposal.status !== "PENDING") {
     throw new AppError(409, "CONFLICT", "Só é possível deletar propostas pendentes.");
+  }
+
+  // Verifica se o projeto existe
+  const project = await prisma.project.findUnique({
+    where: { id: proposal.projectId },
+    select: { id: true },
+  });
+
+  if (!project) {
+    // Projeto foi removido, remove a proposta de qualquer forma
+    await prisma.proposal.delete({
+      where: { id: proposalId },
+    });
+    throw new AppError(404, "PROJECT_NOT_FOUND", "O projeto foi removido. A proposta foi automaticamente deletada.");
   }
 
   await prisma.proposal.delete({
