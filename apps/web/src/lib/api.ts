@@ -77,16 +77,24 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const data = (await response.json().catch(() => null)) as ApiErrorBody | T | null;
 
   if (!response.ok) {
-    const body = data as ApiErrorBody | null;
+    const body = data as (ApiErrorBody & { message?: string }) | null;
 
-    const errorMessage = body?.error?.message ?? "Não foi possível concluir a solicitação.";
-    
-    // Se não tiver mensagem específica, usa o código do erro ou fallback amigável
-    const finalMessage = errorMessage && errorMessage.length > 0 ? errorMessage : "Ocorreu um erro ao processar sua solicitação.";
+    const nestedMessage = body?.error?.message;
+    const flatMessage = typeof body?.message === "string" ? body.message : undefined;
+    const errorMessage = nestedMessage ?? flatMessage ?? "Não foi possível concluir a solicitação.";
+
+    const finalMessage = errorMessage && errorMessage.length > 0
+      ? errorMessage
+      : "Ocorreu um erro ao processar sua solicitação.";
+
+    const code = body?.error?.code
+      ?? (typeof (body as { error?: unknown } | null)?.error === "string"
+        ? String((body as { error?: unknown }).error)
+        : "UNKNOWN_ERROR");
 
     throw new ApiError(
       response.status,
-      body?.error?.code ?? "UNKNOWN_ERROR",
+      code,
       finalMessage,
       body?.error?.fields,
     );

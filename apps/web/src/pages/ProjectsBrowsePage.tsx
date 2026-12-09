@@ -19,22 +19,45 @@ type PaginatedProjects = {
 };
 
 type SortOption = "newest" | "budget" | "deadline";
+type ViewMode = "all" | "mine";
 
-/** Browse page for open and in-progress projects. */
+/** Browse page for projects (all or only mine). */
 export function ProjectsBrowsePage() {
   const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [category, setCategory] = useState("Todos");
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("newest");
+  const [viewMode, setViewMode] = useState<ViewMode>("all");
 
   const { data, isLoading, error, refetch } = useQuery<PaginatedProjects>({
-    queryKey: ["projects", { page, category, search, sortBy }],
-    queryFn: () => {
+    queryKey: ["projects", { page, category, search, sortBy, viewMode, userId: user?.id ?? null }],
+    queryFn: async () => {
+      if (viewMode === "mine") {
+        const response = await apiRequest<{ items: ProjectListItem[] }>("/projects/my");
+        const q = search.trim().toLowerCase();
+        let items = response.items ?? [];
+        if (category !== "Todos") {
+          items = items.filter((p) => p.category === category);
+        }
+        if (q) {
+          items = items.filter((p) => `${p.title} ${p.description}`.toLowerCase().includes(q));
+        }
+        items = [...items].sort((a, b) => {
+          if (sortBy === "budget") return b.budgetCents - a.budgetCents;
+          if (sortBy === "deadline") return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+        return {
+          items,
+          pagination: { page: 1, limit: items.length || PROJECT_PAGE_SIZE, total: items.length, pages: 1 },
+        };
+      }
+
       const params = new URLSearchParams({
         page: String(page),
         limit: String(PROJECT_PAGE_SIZE),
-        sortBy: sortBy === "newest" ? "createdAt,desc" : sortBy === "budget" ? "budgetCents,desc" : "deadline,asc",
+        sortBy,
       });
 
       if (category !== "Todos") {
@@ -47,6 +70,7 @@ export function ProjectsBrowsePage() {
 
       return apiRequest<PaginatedProjects>(`/projects?${params.toString()}`);
     },
+    enabled: viewMode === "all" || Boolean(user),
   });
 
   const projects = data?.items ?? [];
@@ -96,8 +120,12 @@ export function ProjectsBrowsePage() {
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <PageHeader
-          title="Projetos"
-          description="Encontre trabalhos publicados por clientes e envie sua proposta."
+          title={viewMode === "mine" ? "Meus projetos" : "Projetos"}
+          description={
+            viewMode === "mine"
+              ? "Veja os projetos que você publicou."
+              : "Encontre trabalhos publicados por clientes e envie sua proposta."
+          }
           actions={
             <ButtonLink to="/projetos/novo" size="sm" className="gap-2">
               <Plus className="h-4 w-4" />
@@ -106,18 +134,39 @@ export function ProjectsBrowsePage() {
           }
         />
         
-        {/* Sort Dropdown */}
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-muted-foreground hidden sm:inline">Ordenar por:</span>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="rounded-lg border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-ring focus:outline-none cursor-pointer"
-          >
-            <option value="newest">Mais novos</option>
-            <option value="budget">Maior orçamento</option>
-            <option value="deadline">Mais urgentes</option>
-          </select>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          {user && (
+            <div className="inline-flex rounded-lg border border-border bg-card p-1">
+              <button
+                type="button"
+                onClick={() => { setViewMode("all"); setPage(1); }}
+                className={`px-3 py-1.5 text-sm rounded-md transition-colors ${viewMode === "all" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                Todos
+              </button>
+              <button
+                type="button"
+                onClick={() => { setViewMode("mine"); setPage(1); }}
+                className={`px-3 py-1.5 text-sm rounded-md transition-colors ${viewMode === "mine" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                Meus projetos
+              </button>
+            </div>
+          )}
+
+          {/* Sort Dropdown */}
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-muted-foreground hidden sm:inline">Ordenar por:</span>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              className="rounded-lg border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-ring focus:outline-none cursor-pointer"
+            >
+              <option value="newest">Mais novos</option>
+              <option value="budget">Maior orçamento</option>
+              <option value="deadline">Mais urgentes</option>
+            </select>
+          </div>
         </div>
       </div>
 

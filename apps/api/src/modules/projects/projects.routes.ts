@@ -52,11 +52,15 @@ projectsRouter.post("/", requireAuth, async (request, response) => {
     if (error instanceof AppError && error.code === "INSUFFICIENT_FUNDS") {
       // Include wallet balance in response for frontend validation
       const wallet = await getBalance(request.userId!);
-      response.status(400).json({
-        error: "SALDO_INSUFICIENTE",
-        message: error.message,
-        requiredCents: input.budgetCents,
-        walletBalanceCents: wallet.balanceCents,
+      response.status(error.statusCode).json({
+        error: {
+          code: error.code,
+          message: error.message,
+          details: {
+            requiredCents: input.budgetCents,
+            walletBalanceCents: wallet.balanceCents,
+          },
+        },
       });
     } else {
       throw error;
