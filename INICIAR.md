@@ -50,6 +50,16 @@ Senha: fastwork123
 Saldo: R$ 5.000,00
 ```
 
+## 🌐 Para usar no celular (mesma rede Wi-Fi) / Termux
+
+- Este projeto **não depende de `/tmp`**. Os arquivos temporários/logs locais ficam em `./tmp` (pasta do próprio projeto).
+- No celular/Termux, acesse pelo **IP do computador na rede** (não `localhost` de outro aparelho), por exemplo:
+  - `http://SEU_IP:5174` (site)
+  - `http://SEU_IP:3333` (API)
+  - `http://SEU_IP:4000` (banco)
+- Para descobrir o IP no Linux: `hostname -I`
+- No Termux, prefira `bash iniciar_rapido.sh` (mais simples) e mantenha o celular no mesmo Wi-Fi.
+
 ---
 
 ## 🔧 Configuração Inicial (Primeira Vez)
@@ -97,7 +107,7 @@ curl http://localhost:4000
 curl -X POST http://localhost:3333/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"ana@fastwork.dev","password":"fastwork123"}' \
-  -c /tmp/cookies.txt
+  -c ./tmp/cookies.txt
 ```
 
 ### Testar Depósito no Banco Simulado
@@ -105,7 +115,7 @@ curl -X POST http://localhost:3333/api/auth/login \
 curl -X POST http://localhost:3333/api/simulated-bank/deposit \
   -H "Content-Type: application/json" \
   -d '{"userId":"cmxfc54s60000r9f1lqwifmju","amountCents":100000}' \
-  -b /tmp/cookies.txt -c /tmp/cookies.txt
+  -b ./tmp/cookies.txt -c ./tmp/cookies.txt
 ```
 
 ---

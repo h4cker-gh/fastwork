@@ -2,7 +2,16 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 
-const API_BASE = 'http://localhost:3333';
+const API_BASE = (() => {
+  const env = (import.meta as any).env?.VITE_API_URL;
+  if (env) return String(env).replace(/\/$/, '');
+  if (typeof window !== 'undefined') {
+    const { protocol, hostname } = window.location;
+    if (hostname === 'localhost' || hostname === '127.0.0.1') return 'http://localhost:3333';
+    return `${protocol}//${hostname}:3333`;
+  }
+  return 'http://localhost:3333';
+})();
 
 type FastworkUser = {
   id: string;
@@ -106,7 +115,7 @@ function App() {
       });
     } catch (err) {
       if (err instanceof TypeError) {
-        setUsersError('Não foi possível conectar à API do FastWork (localhost:3333).');
+        setUsersError(`Não foi possível conectar à API do FastWork (${API_BASE}).`);
       } else {
         setUsersError(err instanceof Error ? err.message : 'Erro ao carregar usuários.');
       }
@@ -177,7 +186,7 @@ function App() {
       setSuccess(`Depósito de ${formatCurrency(amountCents)} enviado para ${selectedUser.name} (${selectedUser.email}).`);
     } catch (err) {
       if (err instanceof TypeError) {
-        setError('Não foi possível conectar ao servidor FastWork (localhost:3333). Verifique se a API está rodando.');
+        setError(`Não foi possível conectar ao servidor FastWork (${API_BASE}). Verifique se a API está rodando.`);
       } else {
         setError(err instanceof Error ? err.message : 'Erro ao processar depósito.');
       }

@@ -32,14 +32,27 @@ echo ""
 echo "🛑 Para parar, pressione: Ctrl + C"
 echo ""
 
-# Iniciar apresentação em segundo plano
+# Iniciar apresentação em segundo plano (usa pasta tmp do projeto)
 echo "🎬 Iniciando apresentação..."
-cd /tmp && python3 -m http.server 5555 > /tmp/presentation_server.log 2>&1 &
-sleep 1
+mkdir -p ./tmp
+PYTHON_BIN=""
+if command -v python3 >/dev/null 2>&1; then PYTHON_BIN=python3; elif command -v python >/dev/null 2>&1; then PYTHON_BIN=python; fi
+if [ -n "$PYTHON_BIN" ]; then
+  (cd ./tmp && "$PYTHON_BIN" -m http.server 5555 > ./presentation_server.log 2>&1 &)
+  sleep 1
+else
+  echo "⚠️ Python não encontrado, pulando apresentação."
+fi
 
-# Abrir navegador com apresentação
+# Abrir navegador com apresentação (quando disponível)
 echo "🌐 Abrindo apresentação no navegador..."
-xdg-open "http://localhost:5555/presentacao.html" 2>/dev/null || echo "Abra http://localhost:5555/presentacao.html manualmente"
+if command -v xdg-open >/dev/null 2>&1; then
+  xdg-open "http://localhost:5555/presentacao.html" 2>/dev/null || true
+elif command -v termux-open-url >/dev/null 2>&1; then
+  termux-open-url "http://localhost:5555/presentacao.html" 2>/dev/null || true
+else
+  echo "Abra http://localhost:5555/presentacao.html manualmente"
+fi
 
 # Iniciar o sistema
 npm run dev

@@ -140,7 +140,7 @@ Mesmo após registrar com CPF válido
    curl -X POST http://localhost:3333/api/auth/register \
      -H "Content-Type: application/json" \
      -d '{"name":"Teste","email":"teste@exemplo.com","cpf":"529.982.247-25","phone":"11999999999","password":"12345678","passwordConfirmation":"12345678"}' \
-     -c /tmp/cookies.txt
+     -c ./tmp/cookies.txt
    ```
 
 ---

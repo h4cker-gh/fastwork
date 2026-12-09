@@ -23,6 +23,9 @@ fi
 echo "✅ Node.js encontrado: $(node --version)"
 echo "✅ npm encontrado: $(npm --version)"
 echo ""
+# Dica (Termux/celular): use o IP da máquina na rede (ex.: http://192.168.x.x:5174)
+# O projeto usa ./tmp (não /tmp).
+
 
 # Verificar se o package.json existe
 if [ ! -f "package.json" ]; then
@@ -40,10 +43,12 @@ echo "4) Apenas Banco Simulado"
 echo ""
 read -p "Escolha uma opção (1-4): " opcao
 
+mkdir -p ./tmp
+
 echo ""
 echo "========================================"
 echo "  Iniciando os serviços..."
-echo "========================================"
+echo "========================================" 
 echo ""
 echo "Para parar, pressione: Ctrl + C"
 echo ""
