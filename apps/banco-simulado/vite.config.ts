@@ -6,6 +6,7 @@ export default defineConfig({
   server: {
     port: 4000,
     host: true,
+    allowedHosts: true,
   },
   build: {
     outDir: 'dist',

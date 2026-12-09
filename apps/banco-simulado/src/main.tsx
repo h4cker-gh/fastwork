@@ -5,11 +5,37 @@ import './index.css';
 const API_BASE = (() => {
   const env = (import.meta as any).env?.VITE_API_URL;
   if (env) return String(env).replace(/\/$/, '');
+
   if (typeof window !== 'undefined') {
-    const { protocol, hostname } = window.location;
-    if (hostname === 'localhost' || hostname === '127.0.0.1') return 'http://localhost:3333';
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = params.get('api');
+    if (fromQuery) {
+      const value = fromQuery.replace(/\/$/, '');
+      try { localStorage.setItem('fastwork_api_base', value); } catch {}
+      return value;
+    }
+    try {
+      const saved = localStorage.getItem('fastwork_api_base');
+      if (saved) return saved.replace(/\/$/, '');
+    } catch {}
+
+    const { protocol, hostname, port } = window.location;
+
+    // Local dev (PC ou Termux no próprio aparelho)
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      return 'http://localhost:3333';
+    }
+
+    // Se o banco estiver sendo servido pelo mesmo host da API (túnel/proxy), usa mesma origem
+    // Ex.: ngrok apontando para um proxy único
+    if (port === '' || port === '80' || port === '443') {
+      return `${protocol}//${hostname}`;
+    }
+
+    // Acesso por IP da rede (celular em outra máquina): assume API na porta 3333 no mesmo host
     return `${protocol}//${hostname}:3333`;
   }
+
   return 'http://localhost:3333';
 })();
 
@@ -399,6 +425,9 @@ function App() {
 
             <p className="text-xs text-gray-500 mt-6">
               Dados do destinatário carregados do banco do FastWork ({API_BASE}).
+            </p>
+            <p className="text-[11px] text-gray-400 mt-2">
+              Dica (ngrok/IP): se precisar, abra com <span className="font-mono">?api=https://SUA-API</span>
             </p>
           </section>
         </div>

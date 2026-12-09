@@ -60,6 +60,24 @@ Saldo: R$ 5.000,00
 - Para descobrir o IP no Linux: `hostname -I`
 - No Termux, prefira `bash iniciar_rapido.sh` (mais simples) e mantenha o celular no mesmo Wi-Fi.
 
+### Usar por IP (rede local)
+- Inicie normalmente (`npm run dev` ou `bash iniciar_rapido.sh`)
+- No celular (mesma rede), abra o IP do PC/host:
+  - Site: `http://SEU_IP:5174`
+  - Banco: `http://SEU_IP:4000`
+- O banco simulado tenta usar automaticamente a API em `http://SEU_IP:3333`.
+- O site usa proxy `/api` no Vite (então não precisa trocar URL no front do site em dev).
+
+### Usar com ngrok (acesso externo/celular)
+- O Vite do `web` e do `banco-simulado` já está com `allowedHosts: true` (aceita host do ngrok).
+- Para funcionar de verdade, exponha **site** e **API** (e o banco, se for usar):
+  - `ngrok http 5174` (site)
+  - `ngrok http 3333` (API)
+  - `ngrok http 4000` (banco simulado, opcional)
+- Se usar o banco pelo ngrok, defina `VITE_API_URL` apontando para a URL da API do ngrok antes de iniciar o banco:
+  - `VITE_API_URL=https://SEU-NGROK-API.ngrok-free.dev npm run dev:banco`
+- Se estiver usando apenas local por IP, não precisa de `VITE_API_URL`.
+
 ---
 
 ## 🔧 Configuração Inicial (Primeira Vez)
