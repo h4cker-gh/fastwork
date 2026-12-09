@@ -54,10 +54,12 @@ export function Button({
   className,
   children,
   disabled,
+  type = "button",
   ...props
 }: ButtonProps) {
   return (
     <button
+      type={type}
       className={buttonStyles({ variant, size, className })}
       disabled={disabled || isLoading}
       {...props}
