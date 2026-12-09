@@ -82,7 +82,7 @@ export function AdminPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-6">
       <PageHeader
         title={
           <div className="flex items-center gap-3">

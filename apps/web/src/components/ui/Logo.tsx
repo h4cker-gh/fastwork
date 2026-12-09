@@ -1,5 +1,4 @@
 // Made by Hexo
-import { Zap } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "../../lib/cn";
 
@@ -25,9 +24,12 @@ export function Logo({
       className={cn("inline-flex items-center gap-2.5", className)}
       aria-label={label}
     >
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-brand-foreground shadow-sm shadow-brand/30 ring-1 ring-brand/30">
-        <Zap className="h-5 w-5" fill="currentColor" strokeWidth={0} aria-hidden="true" />
-      </span>
+      <img
+        src="/logo.png"
+        alt="Fastwork logo"
+        className="h-9 w-9 object-contain"
+        aria-hidden="true"
+      />
       <span
         className={cn(
           "font-display text-xl font-bold tracking-tight",

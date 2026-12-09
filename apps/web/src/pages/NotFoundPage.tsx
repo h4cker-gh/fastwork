@@ -7,7 +7,7 @@ import { ThemeToggle } from "../components/ui/ThemeToggle";
 /** Fallback screen for unknown routes. */
 export function NotFoundPage() {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-6 text-center">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-6 text-center pb-6">
       <div aria-hidden="true" className="bg-grid bg-grid-fade absolute inset-0 opacity-60" />
       <div
         aria-hidden="true"

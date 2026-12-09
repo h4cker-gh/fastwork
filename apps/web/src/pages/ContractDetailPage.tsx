@@ -64,7 +64,7 @@ export function ContractDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-6">
       <ContractDetailHeader contract={contract} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">

@@ -36,7 +36,7 @@ export function Input({ label, error, hint, icon, id, className, showPasswordTog
           aria-invalid={error ? true : undefined}
           aria-describedby={descriptionId}
           className={cn(
-            "block h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:bg-surface",
+            "block h-11 w-full rounded-xl border border-input bg-[#1a1a1a] px-3.5 text-sm text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:bg-[#1a1a1a]",
             Boolean(icon) && "pl-10",
             showPasswordToggle && "pr-10",
             error && "border-danger focus:border-danger focus:ring-danger/15",

@@ -103,10 +103,10 @@ export function MessageThreadPage() {
         </div>
       </div>
 
-      <div className="flex h-[calc(100dvh-20rem)] min-h-[320px] flex-col overflow-hidden rounded-2xl border border-border bg-card">
-        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+      <div className="flex flex-col rounded-2xl border border-border bg-card">
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5 min-h-[320px]">
           {messages.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+            <div className="flex flex-col items-center justify-center gap-3 text-center">
               <span className="rounded-full bg-surface p-3 text-muted-foreground ring-1 ring-border">
                 <MessageSquare className="h-7 w-7" aria-hidden="true" />
               </span>

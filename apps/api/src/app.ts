@@ -3,7 +3,7 @@ import cookieParser from "cookie-parser";
 import express from "express";
 import helmet from "helmet";
 import { apiRateLimiter } from "./middleware/rate-limiter";
-import { addSecurityHeaders } from "./middleware/security-headers";
+import { addCorsHeaders, addSecurityHeaders } from "./middleware/security-headers";
 import { sanitizeInput } from "./middleware/sanitize-input";
 import { errorHandler } from "./middleware/error-handler";
 import { authRouter } from "./modules/auth/auth.routes";
@@ -18,6 +18,8 @@ import { walletRouter } from "./modules/wallet/wallet.routes";
 import { reportsRouter } from "./modules/reports/reports.routes";
 import { notificationsRouter } from "./modules/notifications/notifications.routes";
 import { categoriesRouter } from "./modules/categories/categories.routes";
+import { pixRouter } from "./modules/pix/pix.routes";
+import { simulatedBankRouter } from "./modules/simulated-bank/simulated-bank.routes";
 
 /** Builds the Express application without starting the HTTP server. */
 export function createApp() {
@@ -29,6 +31,7 @@ export function createApp() {
     console.error("Could not create the uploads directory. Uploads will fail.", error);
   }
 
+  app.use(addCorsHeaders);
   app.use(helmet());
   app.use(apiRateLimiter);
   app.use(addSecurityHeaders);
@@ -48,9 +51,11 @@ export function createApp() {
   app.use("/api/contracts", contractsRouter);
   app.use("/api/messages", messagesRouter);
   app.use("/api/wallet", walletRouter);
+  app.use("/api/simulated-bank", simulatedBankRouter);
   app.use("/api/reports", reportsRouter);
   app.use("/api/notifications", notificationsRouter);
   app.use("/api/categories", categoriesRouter);
+  app.use("/api/pix", pixRouter);
   app.use("/api/uploads", express.static(uploadsDir, { index: false, maxAge: "7d" }));
 
   app.use("/api", (_request, response) => {

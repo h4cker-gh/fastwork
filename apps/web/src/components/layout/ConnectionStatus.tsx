@@ -4,14 +4,24 @@ import { useEffect, useState } from "react";
 /**
  * Componente que verifica se o backend está acessível
  * e exibe um alerta se houver problemas de conexão
+ * (apenas no ambiente de desenvolvimento ou quando ngrok está ativo)
  */
 export function ConnectionStatus() {
   const [isConnected, setIsConnected] = useState<boolean | null>(null);
-  const [showAlert, setShowAlert] = useState(false);
 
   useEffect(() => {
-    // Verifica a conexão com o backend
+    // Verifica a conexão com o backend apenas em ambientes que precisam
+    // (ngrok ou desenvolvimento local)
     async function checkConnection() {
+      // Se o ambiente for desenvolvimento local e não tiver ngrok, ignora
+      const isDevelopment = import.meta.env.DEV;
+      const hasNgrok = import.meta.env.VITE_HAS_NGROK !== "false";
+
+      if (isDevelopment && !hasNgrok) {
+        setIsConnected(true);
+        return;
+      }
+
       try {
         const response = await fetch("/api/health", {
           method: "GET",
@@ -19,17 +29,16 @@ export function ConnectionStatus() {
           cache: "no-store",
         });
         setIsConnected(response.ok);
-        setShowAlert(!response.ok);
       } catch (error) {
         setIsConnected(false);
-        setShowAlert(true);
       }
     }
 
     checkConnection();
   }, []);
 
-  if (!showAlert || isConnected === null) {
+  // Não exibe alerta se não houver problemas de conexão
+  if (isConnected === null || isConnected) {
     return null;
   }
 

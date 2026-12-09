@@ -15,7 +15,7 @@ export function ProjectCreatePage() {
   const navigate = useNavigate();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-6">
       <PageHeader
         title="Criar projeto"
         description="Publique um novo projeto e receba propostas de freelancers."

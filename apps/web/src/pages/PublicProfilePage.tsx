@@ -69,7 +69,7 @@ export function PublicProfilePage() {
   const isCurrentUser = user?.id === profile.id;
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6 pb-6">
       {/* Profile Header */}
       <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
@@ -92,6 +92,7 @@ export function PublicProfilePage() {
               <button
                 type="button"
                 className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                onClick={() => window.location.href = "/perfil"}
               >
                 Editar perfil
               </button>

@@ -40,7 +40,8 @@ export class ApiError extends Error {
       case 503:
         return "Serviço indisponível. Tente novamente mais tarde.";
       default:
-        return this.message || "Ocorreu um erro desconhecido.";
+        // Se não houver mensagem, retorna uma mensagem padrão amigável
+        return this.message && this.message.length > 0 ? this.message : "Ocorreu um erro desconhecido.";
     }
   }
 }
@@ -78,10 +79,15 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (!response.ok) {
     const body = data as ApiErrorBody | null;
 
+    const errorMessage = body?.error?.message ?? "Não foi possível concluir a solicitação.";
+    
+    // Se não tiver mensagem específica, usa o código do erro ou fallback amigável
+    const finalMessage = errorMessage && errorMessage.length > 0 ? errorMessage : "Ocorreu um erro ao processar sua solicitação.";
+
     throw new ApiError(
       response.status,
       body?.error?.code ?? "UNKNOWN_ERROR",
-      body?.error?.message ?? "Não foi possível concluir a solicitação.",
+      finalMessage,
       body?.error?.fields,
     );
   }

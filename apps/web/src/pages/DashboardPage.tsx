@@ -27,7 +27,7 @@ export function DashboardPage() {
   const balance = summary.isLoading ? "…" : formatCents(summary.balanceCents);
 
   return (
-    <div className="space-y-8 lg:space-y-10">
+    <div className="space-y-8 lg:space-y-10 pb-6">
       <WelcomeBanner firstName={firstName} />
 
       {summary.error && (

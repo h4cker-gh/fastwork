@@ -1,6 +1,6 @@
 // Made by Hexo
 import { useState } from "react";
-import { AlertTriangle, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "./Button";
 import { PaymentMethodSelector } from "./PaymentMethodSelector";
 import { cn } from "../../lib/cn";
@@ -75,13 +75,10 @@ export function DepositModal({
           </button>
         </div>
 
-        {/* Simulation warning */}
-        <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-warning/10 p-3 text-xs leading-relaxed text-warning ring-1 ring-inset ring-warning/20">
-          <AlertTriangle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            Ambiente de simulação — nenhum valor real será cobrado.
-          </span>
-        </div>
+        {/* Payment method selector */}
+        <label className="mb-2 block text-sm font-medium text-foreground">
+          Método de depósito
+        </label>
 
         {/* Payment method selector */}
         <label className="mb-2 block text-sm font-medium text-foreground">

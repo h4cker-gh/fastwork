@@ -118,7 +118,7 @@ export function NotificationsPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-6">
       <PageHeader
         title="Notificações"
         description="Acompanhe propostas, mensagens, contratos e pagamentos."

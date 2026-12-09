@@ -33,7 +33,7 @@ export function ContractsListPage() {
   const contracts = data?.contracts ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-6">
       <PageHeader
         title="Contratos"
         description="Acompanhe seus contratos ativos e concluídos, como cliente ou freelancer."

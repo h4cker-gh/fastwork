@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /** Decorative background with gradient glows, grid texture, and noise overlay. */
 export function PageBackground({ children }: { children: ReactNode }) {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background">
+    <div className="relative bg-background">
       {/* Yellow glow — top-left */}
       <div
         aria-hidden="true"

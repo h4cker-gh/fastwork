@@ -35,11 +35,7 @@ export const freelancerBenefits = [
   "Receba assim que a entrega for aprovada pelo cliente",
 ];
 
-export const landingStats = [
-  { value: "10k+", label: "Projetos entregues" },
-  { value: "5k+", label: "Freelancers ativos" },
-  { value: "98%", label: "Satisfação" },
-];
+export const landingStats = [];
 
 export const landingFeatures = [
   {

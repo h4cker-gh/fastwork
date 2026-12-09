@@ -19,7 +19,7 @@ export function ReviewsPage() {
     data?.contracts.filter((contract) => contract.status === "COMPLETED") ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-6">
       <PageHeader
         title="Avaliações"
         description="Avalie as pessoas com quem você fechou contratos concluídos, como cliente ou freelancer."

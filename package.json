@@ -13,9 +13,11 @@
   ],
   "scripts": {
     "postinstall": "npm run db:generate --workspace @fastwork/api",
-    "dev": "concurrently --names api,web --prefix-colors blue,green \"npm run dev --workspace @fastwork/api\" \"npm run dev --workspace @fastwork/web\"",
+    "dev": "concurrently --names api,web,banco --prefix-colors blue,green,yellow \"npm run dev --workspace @fastwork/api\" \"npm run dev --workspace @fastwork/web\" \"npm run dev --workspace @fastwork/banco-simulado\"",
     "dev:api": "npm run dev --workspace @fastwork/api",
     "dev:web": "npm run dev --workspace @fastwork/web",
+    "dev:banco": "npm run dev --workspace @fastwork/banco-simulado",
+    "dev:all": "npm run dev --workspace @fastwork/api && npm run dev --workspace @fastwork/web && npm run dev --workspace @fastwork/banco-simulado",
     "build": "npm run build --workspace @fastwork/api && npm run build --workspace @fastwork/web",
     "typecheck": "npm run typecheck --workspace @fastwork/shared && npm run typecheck --workspace @fastwork/api && npm run typecheck --workspace @fastwork/web",
     "test": "npm run test --workspace @fastwork/api",

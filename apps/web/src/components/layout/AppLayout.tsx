@@ -83,8 +83,6 @@ const NAV_GROUPS: NavGroup[] = [
     icon: Wallet,
     items: [
       { to: "/carteira", label: "Carteira", icon: Wallet },
-      { to: "/pix", label: "PIX", icon: Wallet },
-      { to: "/contratos", label: "Contratos", icon: FileJson },
     ],
   },
   {
@@ -436,13 +434,13 @@ export function AppLayout() {
           )}
         </header>
 
-        <main className="flex-1 py-6 sm:py-8">
-          <ContentContainer>
+        <main className="flex-1 overflow-y-auto py-6 sm:py-8">
+          <ContentContainer className="min-h-[calc(100vh-16rem)]">
             <Outlet />
           </ContentContainer>
         </main>
 
-        <footer className="border-t border-border">
+        <footer className="border-t border-border bg-background">
           <ContentContainer className="flex flex-wrap items-center justify-between gap-2 py-6 text-sm text-muted-foreground">
             <span>Fastwork</span>
             <span>© {new Date().getFullYear()}</span>

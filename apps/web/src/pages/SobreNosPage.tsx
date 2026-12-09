@@ -41,12 +41,7 @@ const features = [
   },
 ];
 
-const stats = [
-  { value: "10k+", label: "Projetos entregues" },
-  { value: "5k+", label: "Freelancers ativos" },
-  { value: "98%", label: "Satisfação" },
-  { value: "R$ 2M+", label: "Pagamentos realizados" },
-];
+const stats: { value: string; label: string }[] = [];
 
 const steps = [
   { step: "01", title: "Publique", desc: "Descreva seu projeto e defina o orçamento." },
@@ -110,12 +105,16 @@ export function SobreNosPage() {
       </section>
 
       <section className="grid grid-cols-2 gap-6 rounded-2xl border border-border bg-card p-6 sm:p-8 lg:grid-cols-4">
-        {stats.map((stat) => (
+        {stats.length > 0 ? stats.map((stat) => (
           <div key={stat.label} className="text-center">
             <p className="text-3xl font-extrabold tabular-nums text-primary">{stat.value}</p>
             <p className="mt-1 text-sm text-muted-foreground">{stat.label}</p>
           </div>
-        ))}
+        )) : (
+          <div className="col-span-2 text-center text-muted-foreground lg:col-span-4">
+            <p>A plataforma que conecta talentos a oportunidades.</p>
+          </div>
+        )}
       </section>
 
       <section>

@@ -1,0 +1,18 @@
+CPFs válidos para testes (FastWork)
+
+Use estes CPFs em formulários/cadastros de teste. Todos passam na validação de dígitos verificadores.
+
+01. 529.982.247-25
+02. 111.444.777-35
+03. 390.533.447-05
+04. 123.456.789-09
+05. 987.654.321-00
+06. 456.789.123-64
+07. 741.852.963-55
+08. 159.357.486-06
+09. 258.456.789-00
+10. 357.159.258-19
+
+Observações:
+- CPFs gerados para ambiente de teste/desenvolvimento.
+- Não utilizar dados reais de terceiros.

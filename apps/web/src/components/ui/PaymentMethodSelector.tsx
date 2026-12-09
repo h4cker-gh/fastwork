@@ -1,5 +1,5 @@
 // Made by Hexo
-import { QrCode, CreditCard, Wallet } from "lucide-react";
+import { QrCode } from "lucide-react";
 import { cn } from "../../lib/cn";
 
 const methods = [
@@ -8,18 +8,6 @@ const methods = [
     label: "PIX",
     description: "Instantâneo, zero taxas",
     icon: QrCode,
-  },
-  {
-    value: "cartao",
-    label: "Cartão de crédito",
-    description: "Parcelado em até 12x",
-    icon: CreditCard,
-  },
-  {
-    value: "picpay",
-    label: "PicPay",
-    description: "Saldo PicPay",
-    icon: Wallet,
   },
 ] as const;
 

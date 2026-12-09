@@ -13,7 +13,7 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6 pb-6">
       <PageHeader
         title="Seu perfil"
         description="Atualize como você aparece para outros usuários do Fastwork."

@@ -53,7 +53,7 @@ export function ProjectsBrowsePage() {
   const totalPages = data?.pagination.pages ?? 0;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pb-6">
       {/* Hero Section */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/10 via-background to-background p-8 md:p-12">
         <div className="relative z-10 max-w-3xl mx-auto text-center">

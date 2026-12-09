@@ -73,7 +73,7 @@ export function ProjectDetailPage() {
   const canPropose = Boolean(user && !isClient && project.status === "OPEN" && !hasProposed);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-6">
       <div className="flex justify-between items-start">
         <ProjectDetailHeader project={project} isClient={isClient} />
         <ReportButton type="project" id={project.id} variant="ghost" size="sm" />
