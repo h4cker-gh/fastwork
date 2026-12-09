@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "../../../components/ui/Button";
 import { AlertTriangle } from "lucide-react";
 import { apiRequest } from "../../../lib/api";
+import { showToast } from "../../../components/ui/Toast";
 
 interface ReportButtonProps {
   type: "project" | "contract" | "proposal" | "profile";
@@ -34,13 +36,14 @@ export function ReportButton({ type, id, variant = "ghost", size = "sm", onRepor
       setShowReportModal(false);
       setSelectedReason(null);
       setDescription("");
+      showToast({ variant: "success", title: "Denúncia enviada", description: "Nossa equipe vai analisar o conteúdo." });
       
       if (onReported) {
         onReported();
       }
     } catch (error: any) {
       console.error("Erro ao denunciar:", error);
-      alert(error.message || "Erro ao denunciar conteúdo.");
+      showToast({ variant: "error", title: "Não foi possível denunciar", description: error?.message || "Erro ao denunciar conteúdo." });
     } finally {
       setIsSubmitting(false);
     }
@@ -63,9 +66,9 @@ export function ReportButton({ type, id, variant = "ghost", size = "sm", onRepor
         Denunciar
       </Button>
 
-      {showReportModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-card p-6 shadow-lg">
+      {showReportModal && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" onClick={(e) => { if (e.target === e.currentTarget) setShowReportModal(false); }}>
+          <div className="w-full max-w-md rounded-2xl bg-card p-6 shadow-lg" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-semibold text-foreground">Denunciar conteúdo</h3>
             <p className="mt-2 text-sm text-muted-foreground">
               Selecione um motivo para sua denúncia. Nossa equipe irá analisar.
@@ -108,17 +111,13 @@ export function ReportButton({ type, id, variant = "ghost", size = "sm", onRepor
                 size={size}
                 onClick={handleReport}
                 disabled={!selectedReason || isSubmitting}
-                className={
-                  selectedReason && selectedReason in reasons
-                    ? (reasons as Record<string, { color: string }>)[selectedReason].color.replace("bg-", "bg-primary ")
-                    : ""
-                }
               >
                 {isSubmitting ? "Enviando..." : "Denunciar"}
               </Button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

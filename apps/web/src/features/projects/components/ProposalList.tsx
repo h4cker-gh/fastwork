@@ -104,12 +104,16 @@ export function ProposalList({
       void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       
       if (result.projectRemoved) {
-        // Projeto foi removido, redireciona para a página do projeto
-        // que mostrará a mensagem de erro apropriada
-        void queryClient.invalidateQueries({ queryKey: ["project", result.proposalId] });
+        if (projectId) {
+          void queryClient.invalidateQueries({ queryKey: ["project", projectId] });
+        }
       }
       
-      showToast({ variant: "success", title: result.projectRemoved ? "Proposta removida" : "Proposta removida", description: result.projectRemoved ? "O projeto foi removido." : "" });
+      showToast({
+        variant: "success",
+        title: "Proposta removida",
+        description: result.projectRemoved ? "O projeto foi removido e a proposta foi limpa." : "Sua proposta foi removida com sucesso.",
+      });
     },
     onError: (mutationError) => {
       const message =
